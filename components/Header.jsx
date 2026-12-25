@@ -55,11 +55,11 @@ export default function Header({ t, lang }) {
             </Link>
           </div>
         </div>
-        {/* Compact nav — a 4-column grid on phones, inline on larger screens. */}
-        <nav className="grid grid-cols-4 gap-0.5 mt-1.5 sm:flex sm:flex-wrap sm:justify-center sm:items-center" aria-label="Main">
+        {/* Compact nav — four per row on phones with the last row centred, inline on larger screens. */}
+        <nav className="flex flex-wrap justify-center items-center sm:gap-0.5 mt-1.5" aria-label="Main">
           {NAV_IDS.map((id) => (
             <Link key={id} href={navHref(lang, id)}
-              className="px-1 sm:px-2.5 py-1.5 rounded-lg text-[13px] font-medium text-center text-slate-500 hover:text-slate-900 hover:bg-pearl-100 transition-colors">
+              className="w-1/4 sm:w-auto whitespace-nowrap px-0.5 sm:px-2.5 py-1.5 rounded-lg text-[13px] font-medium text-center text-slate-500 hover:text-slate-900 hover:bg-pearl-100 transition-colors">
               {t.nav[id]}
             </Link>
           ))}

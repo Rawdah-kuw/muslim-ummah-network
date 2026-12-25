@@ -333,8 +333,8 @@ function drawScheduleHeader(x, day, dateObj, S) {
   x.fillStyle = "#FDFBF7"; x.font = `700 50px ${F.tajawal}`; x.fillText(day, S / 2, 114);
   let sub = "";
   try {
-    const g = new Intl.DateTimeFormat("ar", { day: "numeric", month: "long" }).format(dateObj);
-    const h = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", { day: "numeric", month: "long" }).format(dateObj);
+    const g = new Intl.DateTimeFormat("ar-u-nu-latn", { day: "numeric", month: "long" }).format(dateObj);
+    const h = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-latn", { day: "numeric", month: "long" }).format(dateObj);
     sub = `${g} · ${h}`;
   } catch { /* ignore */ }
   if (sub) { x.fillStyle = "#c9dcd0"; x.font = `500 30px ${F.tajawal}`; x.fillText(sub, S / 2, 158); }
