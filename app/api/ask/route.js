@@ -1,5 +1,6 @@
 import corpus from "@/lib/corpus.json";
 import { BOOKS, bookSlug } from "@/lib/data";
+import { BOOK_RIGHTS } from "@/lib/bookRights";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -52,7 +53,12 @@ const NORMALIZED_STOP = new Set([...STOP].map(normalize));
 let index = null; // passages, normalized once per server instance
 const passagesIndex = () => (index ||= corpus.map((c) => ({ c, t: ` ${normalize(c.text)} ` })));
 
-function findPassages(q, limit = 6) {
+// Books whose own text allows sharing. The iPhone app shows only these, and asks
+// the search to stay within them (body.openOnly).
+const OPEN_BOOKS = BOOKS.filter((b) => BOOK_RIGHTS[b.id]?.open);
+const OPEN_FILES = new Set(OPEN_BOOKS.flatMap((b) => [b.fileAr, b.fileEn]).filter(Boolean).map((f) => f.split("/").pop().replace(/\.pdf$/i, "")));
+
+function findPassages(q, openOnly, limit = 6) {
   const words = [...new Set(normalize(q).split(" "))]
     .filter((w) => w.length > 2 && !NORMALIZED_STOP.has(w))
     // Arabic words carry prefixes (ال، وال، بال…), so match them inside words;
@@ -64,6 +70,7 @@ function findPassages(q, limit = 6) {
     return { w, idf: df ? Math.log(1 + all.length / df) : 0 };
   }).filter((x) => x.idf > 0);
   return all
+    .filter((x) => !openOnly || OPEN_FILES.has(x.c.book))
     .map((x) => ({ c: x.c, s: weighted.reduce((n, k) => n + (x.t.includes(k.w) ? k.idf : 0), 0) }))
     .filter((x) => x.s > 0)
     .sort((a, b) => b.s - a.s)
@@ -128,7 +135,9 @@ export async function POST(req) {
   if (!process.env.GEMINI_KEY) return Response.json({ error: "no-key" }, { status: 500 });
 
   const bookQuestion = asksForABook(q);
-  const top = bookQuestion ? [] : findPassages(q);
+  const openOnly = body.openOnly === true;
+  const books = openOnly ? OPEN_BOOKS : BOOKS;
+  const top = bookQuestion ? [] : findPassages(q, openOnly);
   if (!bookQuestion && !top.length) return Response.json({ answer: "", sources: [], notFound: true });
 
   let instruction, material;
@@ -136,7 +145,7 @@ export async function POST(req) {
     instruction = lang === "ar"
       ? "السائل يبحث عن كتاب. رشّح من قائمة كتب المكتبة التالية فقط ما يناسب سؤاله (ثلاثة كتب كحدّ أقصى)، واذكر عنوان كل كتاب كما هو مكتوب وسبب مناسبته اعتمادًا على وصفه فقط. لا تذكر كتابًا من خارج القائمة، ولا تقل إن كتابًا هو «الأفضل». إن لم يناسبه شيء فقل ذلك بوضوح."
       : "The user is looking for a book. Suggest only from the following list of the library's books (three at most). Give each title exactly as written and say why it suits the question, based only on its description. Do not mention any book outside the list and do not call any book \"the best\". If none suits, say so clearly.";
-    material = BOOKS.map((b) => `- ${b.title[lang]} | ${b.author[lang]} | ${b.desc[lang]}`).join("\n");
+    material = books.map((b) => `- ${b.title[lang]} | ${b.author[lang]} | ${b.desc[lang]}`).join("\n");
   } else {
     instruction = lang === "ar"
       ? "أجب فقط من المقاطع التالية المأخوذة من كتب إسلامية معتمدة. إن لم تجد الجواب فيها فقل بوضوح: «لم أجد إجابة في الكتب المعتمدة، راجع أهل العلم». اذكر اسم الكتاب والصفحة لكل معلومة. لا تخترع ولا تُفتِ من عندك."
@@ -149,7 +158,7 @@ export async function POST(req) {
   const answer = (await askGemini(prompt)) || (await askGemini(prompt));
 
   const sources = bookQuestion
-    ? BOOKS.filter((b) => answer.includes(b.title[lang])).map((b) => ({ title: b.title[lang], page: null, slug: bookSlug(b) }))
+    ? books.filter((b) => answer.includes(b.title[lang])).map((b) => ({ title: b.title[lang], page: null, slug: bookSlug(b) }))
     : top
         .filter((x, i) => top.findIndex((y) => y.c.book === x.c.book && y.c.page === x.c.page) === i)
         .map((x) => ({ title: titleOf(x.c.book, lang), page: x.c.page, slug: x.c.book }));
