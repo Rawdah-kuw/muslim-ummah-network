@@ -1,12 +1,14 @@
 // Minimal service worker — enables PWA installability + light offline fallback.
 const CACHE = "mu-cache-v2";
+// Mushaf pages: kept across releases, also filled by components/Quran.jsx.
+const MUSHAF_CACHE = "mushaf-hafs-1441";
 
 self.addEventListener("install", () => self.skipWaiting());
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE && k !== MUSHAF_CACHE).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -19,6 +21,19 @@ self.addEventListener("fetch", (e) => {
   let url;
   try { url = new URL(req.url); } catch { return; }
   if (url.origin !== self.location.origin) return;
+  // Mushaf pages never change: serve the saved copy first.
+  if (url.pathname.startsWith("/mushaf/")) {
+    e.respondWith(
+      caches.open(MUSHAF_CACHE).then(async (c) => {
+        const hit = await c.match(req);
+        if (hit) return hit;
+        const res = await fetch(req);
+        if (res.status === 200) c.put(req, res.clone()).catch(() => {});
+        return res;
+      })
+    );
+    return;
+  }
   e.respondWith(
     fetch(req)
       .then((res) => {
@@ -28,6 +43,12 @@ self.addEventListener("fetch", (e) => {
         }
         return res;
       })
-      .catch(() => caches.match(req))
+      .catch(async () => {
+        // Offline, /ar/quran?page=5 is the same document as /ar/quran.
+        const exact = await caches.match(req);
+        if (exact) return exact;
+        const page = req.mode === "navigate" && (await caches.match(req, { ignoreSearch: true }));
+        return page || Response.error();
+      })
   );
 });

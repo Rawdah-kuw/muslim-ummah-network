@@ -5,9 +5,10 @@ import Link from "next/link";
 import { Languages, Moon, Sun } from "lucide-react";
 import PearlMark from "./PearlMark";
 
-const NAV_IDS = ["about", "library", "curriculum", "adhkar", "prayer", "rawdah"];
+const NAV_IDS = ["quran", "about", "library", "curriculum", "adhkar", "prayer", "rawdah"];
 const navHref = (lang, id) =>
-  id === "about" ? `/${lang}/about`
+  id === "quran" ? `/${lang}/quran`
+  : id === "about" ? `/${lang}/about`
   : id === "library" ? `/${lang}/library`
   : id === "curriculum" ? `/${lang}/curriculum`
   : id === "adhkar" ? `/${lang}/adhkar`
@@ -54,11 +55,11 @@ export default function Header({ t, lang }) {
             </Link>
           </div>
         </div>
-        {/* Compact nav — a balanced 3×2 grid on phones, inline on larger screens. */}
-        <nav className="grid grid-cols-3 gap-0.5 mt-1.5 sm:flex sm:flex-wrap sm:justify-center sm:items-center" aria-label="Main">
+        {/* Compact nav — a 4-column grid on phones, inline on larger screens. */}
+        <nav className="grid grid-cols-4 gap-0.5 mt-1.5 sm:flex sm:flex-wrap sm:justify-center sm:items-center" aria-label="Main">
           {NAV_IDS.map((id) => (
             <Link key={id} href={navHref(lang, id)}
-              className="px-2.5 py-1.5 rounded-lg text-[13px] font-medium text-center text-slate-500 hover:text-slate-900 hover:bg-pearl-100 transition-colors">
+              className="px-1 sm:px-2.5 py-1.5 rounded-lg text-[13px] font-medium text-center text-slate-500 hover:text-slate-900 hover:bg-pearl-100 transition-colors">
               {t.nav[id]}
             </Link>
           ))}

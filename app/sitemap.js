@@ -11,6 +11,7 @@ export default function sitemap() {
 
   for (const lang of LANGS) {
     urls.push({ url: `${BASE}/${lang}`, lastModified: now, changeFrequency: "weekly", priority: 1 });
+    urls.push({ url: `${BASE}/${lang}/quran`, lastModified: now, changeFrequency: "yearly", priority: 0.9 });
     urls.push({ url: `${BASE}/${lang}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.7 });
     urls.push({ url: `${BASE}/${lang}/library`, lastModified: now, changeFrequency: "weekly", priority: 0.9 });
     urls.push({ url: `${BASE}/${lang}/curriculum`, lastModified: now, changeFrequency: "weekly", priority: 0.9 });

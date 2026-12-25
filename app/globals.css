@@ -122,3 +122,6 @@ input.gsc-input {
   color: rgb(var(--cream)) !important;
   background: rgb(var(--sage-600)) !important;
 }
+
+/* ── Mushaf page at night: a display filter only, the page file is untouched ── */
+.dark .quran-page { filter: invert(0.92) hue-rotate(180deg); }
