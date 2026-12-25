@@ -42,6 +42,7 @@ const T = {
       { h: "الأحاديث والأذكار", items: [
         "أذكار الصباح والمساء من «حصن المسلم»، ويظهر المصدر تحت كل ذكر.",
         "يظهر مصدر الحديث تحته، مثل البخاري ومسلم وأبي داود والترمذي. ونذكر درجة الحديث حيث وثّقناها.",
+        <>أحاديث ورد اليوم المضافة في ديسمبر 2026 وترجمتها الإنجليزية من <a href="https://hadeethenc.com">موسوعة HadeethEnc</a> (العربية 1.9.0 والإنجليزية 1.25.0). نعرض نص الحديث نفسه دون مقدمة الراوي.</>,
         "بعض الأحاديث خارج الصحيحين لا تظهر درجتها بعد، ونعمل على استكمالها.",
       ] },
       { h: "الكتب والدروس", items: [
@@ -61,6 +62,7 @@ const T = {
     log: [
       ["25 ديسمبر 2026", "المصحف: تحقق آلي من الملف والصفحات وعدد الآيات. قراءة المراجعين المتقنين لم تكتمل بعد."],
       ["25 ديسمبر 2026", "ترجمة الهلالي وخان: مطابقة النص المعروض لملف المصدر في كل الآيات. المراجعة البشرية لم تكتمل بعد."],
+      ["25 ديسمبر 2026", "ورد اليوم: إضافة 180 نصًا (90 آية و90 حديثًا) ومطابقتها آليًا لملفات المصدر. المراجعة البشرية لم تكتمل بعد."],
       ["25 ديسمبر 2026", "الكتب: قراءة ما هو مطبوع عن حقوق النشر في النسخ المعروضة."],
     ],
     reportH: "وجدت خطأ؟",
@@ -83,6 +85,7 @@ const T = {
       { h: "Hadith and adhkar", items: [
         "The morning and evening adhkar come from Hisn al-Muslim, and each one shows its source.",
         "Each hadith shows its source, such as al-Bukhari, Muslim, Abu Dawud or at-Tirmidhi. We show its grade where we have documented it.",
+        <>The hadith added to Today's Reminder in December 2026, and their English translation, come from <a href="https://hadeethenc.com">HadeethEnc</a> (Arabic 1.9.0, English 1.25.0). We show the saying itself without the narrator's introduction.</>,
         "Some hadith from outside al-Bukhari and Muslim do not show a grade yet. We are working on adding them.",
       ] },
       { h: "Books and lessons", items: [
@@ -102,6 +105,7 @@ const T = {
     log: [
       ["25 December 2026", "Mushaf: automated check of the file, pages and ayah count. Reading by qualified reviewers is not finished yet."],
       ["25 December 2026", "Al-Hilali and Khan translation: the text shown matches the source file for every ayah. Human review is not finished yet."],
+      ["25 December 2026", "Today's Reminder: added 180 texts (90 ayat and 90 hadith), checked automatically against the source files. Human review is not finished yet."],
       ["25 December 2026", "Books: we read the rights notices printed in the copies shown here."],
     ],
     reportH: "Found a mistake?",

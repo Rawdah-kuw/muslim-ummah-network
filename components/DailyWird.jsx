@@ -1,14 +1,11 @@
 import { Sparkles } from "lucide-react";
 import WirdDownload from "./WirdDownload";
-import { WIRD } from "@/lib/wird";
+import { wirdForDate } from "@/lib/wird";
 
 // Server component: picks the same item for everyone on a given day.
 // (The homepage uses revalidate so this refreshes daily without a rebuild.)
 export default function DailyWird({ t, lang }) {
-  const now = new Date();
-  const start = new Date(now.getFullYear(), 0, 0);
-  const day = Math.floor((now - start) / 86400000);
-  const item = WIRD[day % WIRD.length];
+  const item = wirdForDate();
 
   return (
     <section className="bg-pearl-50 border-y border-pearl-200">
@@ -20,7 +17,7 @@ export default function DailyWird({ t, lang }) {
         {lang === "ar" ? (
           <p className="font-quran text-2xl md:text-3xl leading-loose text-pine-800 mb-4">{item.ar}</p>
         ) : (
-          <p className="text-xl md:text-2xl leading-relaxed italic text-pine-800 mb-4">{item.en}</p>
+          <p dir="ltr" className="text-xl md:text-2xl leading-relaxed italic text-pine-800 mb-4">{item.en}</p>
         )}
 
         <p className="text-sm text-sage-600 mb-6">{item.source[lang]}</p>
