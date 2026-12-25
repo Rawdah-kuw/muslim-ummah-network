@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Languages, Moon, Sun } from "lucide-react";
 import PearlMark from "./PearlMark";
 
-const NAV_IDS = ["quran", "about", "library", "curriculum", "adhkar", "prayer", "rawdah"];
+const NAV_IDS = ["about", "library", "curriculum", "prayer", "rawdah", "quran", "adhkar"];
 const navHref = (lang, id) =>
   id === "quran" ? `/${lang}/quran`
   : id === "about" ? `/${lang}/about`
