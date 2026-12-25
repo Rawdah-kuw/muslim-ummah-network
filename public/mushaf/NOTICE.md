@@ -13,4 +13,11 @@ lossless WebP. Checks on all 604 pages: a second renderer (MuPDF) shows the same
 margin; the stored file decodes to the exact rendered pixels; the number of ayah markers matches
 hafsData_v18.json page by page (6236 in total); the printed page number equals the file name.
 
+## `en-hilali-khan-1.1.3.json`
+
+Translation of the meanings of the Noble Qur'an, al-Hilali and Khan, from https://quranenc.com
+(`english_hilali_khan`, version 1.1.3, updated 2026-11-04, downloaded 2026-12-25). QuranEnc's terms: no change to
+the text, name the publisher and source, state the version, keep up with new versions, no inappropriate ads.
+Its XML, CSV and SQLite files were compared and are identical. Built by `scripts/build_quran_en.py`.
+
 Never edit, recompress or resize these files. For a new edition, use a new folder and cache name.

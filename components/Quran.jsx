@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import QuranTranslation from "@/components/QuranTranslation";
 import { JUZ_PAGES, QURAN_PAGES, SURAHS } from "@/lib/quranIndex";
 import {
   LAST_PAGE_KEY, getOffline, pageUrl, pauseOffline, readKey, startOffline, subscribeOffline, writeKey,
@@ -61,6 +62,7 @@ export default function Quran({ t, lang }) {
   const [status, setStatus] = useState("loading"); // loading | ready | error
   const [attempt, setAttempt] = useState(0);
   const touch = useRef(null);
+  const translation = useRef(null);
   const ar = lang === "ar";
 
   const goTo = useCallback((n, surahNo) => {
@@ -119,10 +121,33 @@ export default function Quran({ t, lang }) {
   const field = "h-10 rounded-xl border border-sage-300 bg-white text-pine-800 text-sm font-medium px-2 min-w-0";
   const arrow = "flex items-center justify-center gap-1 h-11 px-4 rounded-xl bg-sage-600 text-cream text-sm font-semibold hover:bg-pinebtn transition-colors disabled:opacity-40";
 
+  // The mushaf turns right-to-left in both site languages.
+  const pager = (turn) => (
+    <div dir="rtl" className="flex items-center justify-between gap-3 mt-3 px-1">
+      <button type="button" className={arrow} disabled={!page || page === 1} onClick={() => turn(page - 1)}>
+        <ChevronRight size={18} /> {t.quranPrev}
+      </button>
+      <span dir="ltr" className="text-sm font-semibold text-slate-500 tabular-nums">
+        {page ?? "–"} / {QURAN_PAGES}
+      </span>
+      <button type="button" className={arrow} disabled={!page || page === QURAN_PAGES} onClick={() => turn(page + 1)}>
+        {t.quranNext} <ChevronLeft size={18} />
+      </button>
+    </div>
+  );
+
   return (
     <section className="max-w-3xl mx-auto px-2 md:px-6 py-4">
       <h1 className="text-xl font-bold text-pine-800 text-center">{t.quranTitle}</h1>
       <p className="text-xs text-sage-600 mb-3 text-center">{t.quranEdition}</p>
+      {!ar && (
+        <p className="text-center -mt-2 mb-2">
+          <button type="button" className="h-9 px-3 text-sm font-medium text-sage-600 underline"
+            onClick={() => translation.current?.scrollIntoView({ behavior: "smooth" })}>
+            {t.quranToTranslation}
+          </button>
+        </p>
+      )}
 
       <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-2 mb-3 px-1">
         <select aria-label={t.quranSurah} className={field} value={surah} disabled={!page}
@@ -166,20 +191,20 @@ export default function Quran({ t, lang }) {
         )}
       </div>
 
-      {/* The mushaf turns right-to-left in both site languages. */}
-      <div dir="rtl" className="flex items-center justify-between gap-3 mt-3 px-1">
-        <button type="button" className={arrow} disabled={!page || page === 1} onClick={() => goTo(page - 1)}>
-          <ChevronRight size={18} /> {t.quranPrev}
-        </button>
-        <span dir="ltr" className="text-sm font-semibold text-slate-500 tabular-nums">
-          {page ?? "–"} / {QURAN_PAGES}
-        </span>
-        <button type="button" className={arrow} disabled={!page || page === QURAN_PAGES} onClick={() => goTo(page + 1)}>
-          {t.quranNext} <ChevronLeft size={18} />
-        </button>
-      </div>
+      {pager(goTo)}
 
       <OfflineStatus t={t} lang={lang} />
+
+      {!ar && page && (
+        <div ref={translation} className="mt-8 scroll-mt-32">
+          <QuranTranslation t={t} page={page} />
+          {/* Turning from here keeps the reader in the translation. */}
+          {pager((n) => {
+            goTo(n);
+            translation.current.scrollIntoView();
+          })}
+        </div>
+      )}
 
       <p className="text-xs text-slate-400 text-center leading-relaxed mt-4 px-3">
         {t.quranSource}{" "}
