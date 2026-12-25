@@ -63,7 +63,7 @@ export default function Prayer({ t, lang }) {
     // Use the visitor's location when allowed; otherwise fall back to Kuwait.
     if (typeof navigator !== "undefined" && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
-        (pos) => load(`/api/prayer?lat=${pos.coords.latitude}&lng=${pos.coords.longitude}`),
+        (pos) => load(`/api/prayer?lat=${pos.coords.latitude.toFixed(2)}&lng=${pos.coords.longitude.toFixed(2)}`),
         () => load("/api/prayer"),
         { timeout: 8000, maximumAge: 600000 }
       );

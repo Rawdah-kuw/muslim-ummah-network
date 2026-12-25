@@ -22,7 +22,7 @@ const T = {
     body: [
       ["مقدمة", "شبكة أمة الإسلام منصّة معرفية غير ربحية، صدقة جارية. نحترم خصوصيتك، ولا نطلب حسابًا ولا نجمع بيانات شخصية تعرّف بك."],
       ["ما لا نجمعه", "لا نطلب تسجيل دخول، ولا اسمًا، ولا بريدًا. لا نعرض إعلانات، ولا نتتبّعك، ولا نبيع بياناتك."],
-      ["الموقع الجغرافي", "في صفحة الصلاة وفي التطبيق، وإذا سمحت بذلك فقط، يُرسل موقعك إلى خدمة Aladhan لحساب مواقيت الصلاة في مدينتك. لا نحفظه لدينا ولا نربطه بهويتك. وإذا لم تسمح، تظهر مواقيت مدينة الكويت."],
+      ["الموقع الجغرافي", "في صفحة الصلاة وفي التطبيق، وإذا سمحت بذلك فقط، يُرسل موقعك التقريبي إلى خدمة Aladhan لحساب مواقيت الصلاة في مدينتك. لا نحفظه لدينا ولا نربطه بهويتك. وإذا لم تسمح، تظهر مواقيت مدينة الكويت."],
       ["التطبيق", "تنطبق هذه السياسة على موقعنا وعلى تطبيق «أمة الإسلام» للآيفون والأندرويد. يحفظ التطبيق على جهازك تفضيلاتك وتقدّمك وموضع قراءتك في المصحف والكتب المحفوظة."],
       ["المحتوى الخارجي", "عند فتح كتاب أو درس أو مقطع، قد يتصل الموقع أو التطبيق بخدمات مثل يوتيوب وإنستغرام وواتساب وزوم. تخضع تلك الخدمات لسياساتها الخاصة."],
       ["ما يُحفظ على جهازك فقط", "نحفظ في متصفحك محليًا (localStorage) تفضيلاتك فقط: الوضع الليلي، وتقدّمك في المنهج. هذه لا تغادر جهازك ولا تصلنا."],
@@ -38,7 +38,7 @@ const T = {
     body: [
       ["Introduction", "Muslim Ummah Network is a non-profit knowledge platform (ongoing charity). We respect your privacy. We do not require an account and do not collect personally identifying data."],
       ["What we do NOT collect", "No sign-in, no name, no email. We show no ads, do not track you, and never sell your data."],
-      ["Location", "On the prayer page and in the app, and only if you allow it, your location is sent to the Aladhan service to calculate prayer times for your city. We do not store it or link it to your identity. If you do not allow it, Kuwait City times are shown."],
+      ["Location", "On the prayer page and in the app, and only if you allow it, your approximate location is sent to the Aladhan service to calculate prayer times for your city. We do not store it or link it to your identity. If you do not allow it, Kuwait City times are shown."],
       ["The app", "This policy covers our website and the Muslim Ummah app for iPhone and Android. The app keeps your preferences, progress, place in the Mushaf and saved books on your device."],
       ["External content", "When you open a book, a lesson or a video, the site or the app may connect to services such as YouTube, Instagram, WhatsApp and Zoom. Those services have their own policies."],
       ["Stored on your device only", "Only your preferences are stored locally in your browser (localStorage): dark mode and curriculum progress. These never leave your device or reach us."],
