@@ -42,6 +42,14 @@ const localNow = () => {
   return { min: d.getHours() * 60 + d.getMinutes(), sec: d.getSeconds() };
 };
 
+// DD-MM-YYYY, the form the prayer API takes.
+const dmy = (d) =>
+  `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
+const kuwaitDate = () => {
+  const d = new Date();
+  return dmy(new Date(d.getTime() + (d.getTimezoneOffset() + 180) * 60000));
+};
+
 export default function Prayer({ t, lang }) {
   const ar = lang === "ar";
   const [data, setData] = useState(null);
@@ -63,12 +71,12 @@ export default function Prayer({ t, lang }) {
     // Use the visitor's location when allowed; otherwise fall back to Kuwait.
     if (typeof navigator !== "undefined" && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
-        (pos) => load(`/api/prayer?lat=${pos.coords.latitude.toFixed(2)}&lng=${pos.coords.longitude.toFixed(2)}`),
-        () => load("/api/prayer"),
+        (pos) => load(`/api/prayer?lat=${pos.coords.latitude.toFixed(2)}&lng=${pos.coords.longitude.toFixed(2)}&date=${dmy(new Date())}`),
+        () => load(`/api/prayer?date=${kuwaitDate()}`),
         { timeout: 8000, maximumAge: 600000 }
       );
     } else {
-      load("/api/prayer");
+      load(`/api/prayer?date=${kuwaitDate()}`);
     }
     const id = setInterval(() => setTick((v) => v + 1), 1000);
     return () => { alive = false; clearInterval(id); };
