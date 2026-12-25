@@ -469,10 +469,17 @@ export default function Rawdah({ lang = "ar" }) {
           desc={tr("دليل أسبوعي لمجالس ودروس الذكر — بحث وتصفية حسب اليوم والفئة.", "A weekly guide to lessons and dhikr gatherings. Search, or filter by day and audience.")} />
 
         <div className="mb-7 text-center rounded-2xl border border-pearl-200 bg-white px-6 py-5">
-          <p lang="ar" dir="rtl" className="font-quran text-lg md:text-2xl text-sage-600 leading-loose">
-            «إذا مَرَرْتُم برياضِ الجنةِ فارْتَعُوا». قيل: وما رياضُ الجنة؟ قال: «حِلَقُ الذِّكْر».
-          </p>
-          <p className="text-xs text-slate-400 mt-2">{tr("رواه الترمذي", "Narrated by at-Tirmidhi")}</p>
+          {lang === "ar" ? (
+            <p className="font-quran text-lg md:text-2xl text-sage-600 leading-loose">
+              «إذا مَرَرْتُم برياضِ الجنةِ فارْتَعُوا». قيل: وما رياضُ الجنة؟ قال: «حِلَقُ الذِّكْر».
+            </p>
+          ) : (
+            // Published English translation of Jami` at-Tirmidhi 3510 (sunnah.com/tirmidhi:3510).
+            <p className="text-lg md:text-xl text-sage-600 leading-relaxed">
+              “When you pass by the gardens of Paradise, then feast.” They said: “And what are the gardens of Paradise?” He said: “The circles of remembrance.”
+            </p>
+          )}
+          <p className="text-xs text-slate-400 mt-2">{tr("رواه الترمذي", "Jami` at-Tirmidhi 3510")}</p>
         </div>
 
         <input
