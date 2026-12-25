@@ -51,11 +51,15 @@ export default function WirdDownload({ item, lang, t }) {
       ctx.font = `500 34px ${TAJAWAL}`;
       ctx.fillText(`${t.wirdLabel} · ${t.wirdTypes[item.type]}`, S / 2, 195);
 
-      // On the website the wird card shows BOTH the Arabic original and the
-      // English meaning together (the app shows one language; the website both).
-      const maxW = S - 240;
+      // One language per image, like the app: the Arabic original on the Arabic
+      // site, the meaning on the English site.
+      const maxW = S - 220;
+      const body = rtl ? item.ar : item.en;
+      const family = rtl ? AMIRI : INTER;
+      const weight = rtl ? 700 : 500;
+      const lineH = rtl ? 2 : 1.5;
       const wrap = (str, size, fam) => {
-        ctx.font = `700 ${size}px ${fam}`;
+        ctx.font = `${weight} ${size}px ${fam}`;
         const words = str.split(" ");
         const lines = [];
         let line = "";
@@ -70,51 +74,24 @@ export default function WirdDownload({ item, lang, t }) {
         return lines;
       };
 
-      let arSize = 62;
-      let arLines = wrap(item.ar, arSize, AMIRI);
-      while (arLines.length * arSize * 1.6 > 380 && arSize > 28) {
-        arSize -= 4;
-        arLines = wrap(item.ar, arSize, AMIRI);
+      // As large as fits between the label above and the site name below.
+      const TOP = 258, BOTTOM = 850, SOURCE_H = 80;
+      let size = rtl ? 96 : 64;
+      let lines = wrap(body, size, family);
+      while (lines.length * size * lineH + SOURCE_H > BOTTOM - TOP && size > 28) {
+        size -= 2;
+        lines = wrap(body, size, family);
       }
-      let enSize = 38;
-      let enLines = wrap(item.en, enSize, INTER);
-      while (enLines.length * enSize * 1.5 > 240 && enSize > 22) {
-        enSize -= 3;
-        enLines = wrap(item.en, enSize, INTER);
-      }
-      // Keep the whole block between the label above and the site name below.
-      const TOP = 225, BOTTOM = 840;
-      const blockH = () => arLines.length * arSize * 1.6 + 60 + enLines.length * enSize * 1.5 + 65;
-      while (blockH() > BOTTOM - TOP && (arSize > 30 || enSize > 20)) {
-        if (arSize > 30) { arSize -= 2; arLines = wrap(item.ar, arSize, AMIRI); }
-        if (blockH() > BOTTOM - TOP && enSize > 20) { enSize -= 1; enLines = wrap(item.en, enSize, INTER); }
-      }
-      const arLH = arSize * 1.6, enLH = enSize * 1.5;
-      let y = TOP + (BOTTOM - TOP - blockH()) / 2 + arSize * 1.2;
+      const lh = size * lineH;
+      let y = TOP + (BOTTOM - TOP - lines.length * lh - SOURCE_H) / 2 + lh * 0.68;
 
-      ctx.direction = "rtl";
-      ctx.font = `700 ${arSize}px ${AMIRI}`;
+      ctx.font = `${weight} ${size}px ${family}`;
       ctx.fillStyle = "#1B3B2B";
-      for (const l of arLines) { ctx.fillText(l, S / 2, y); y += arLH; }
+      for (const l of lines) { ctx.fillText(l, S / 2, y); y += lh; }
 
-      y += 6;
-      ctx.strokeStyle = "#D7E4DD";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(S / 2 - 80, y);
-      ctx.lineTo(S / 2 + 80, y);
-      ctx.stroke();
-      y += 46;
-
-      ctx.direction = "ltr";
-      ctx.font = `500 ${enSize}px ${INTER}`;
-      ctx.fillStyle = "#44603F";
-      for (const l of enLines) { ctx.fillText(l, S / 2, y); y += enLH; }
-
-      ctx.direction = "rtl";
       ctx.fillStyle = "#4F7263";
       ctx.font = `500 32px ${TAJAWAL}`;
-      ctx.fillText(item.source.ar || item.source[lang] || "", S / 2, y + 10);
+      ctx.fillText(item.source[lang] || item.source.ar || "", S / 2, y - lh * 0.68 + 62);
 
       ctx.fillStyle = "#1B3B2B";
       ctx.font = `700 40px ${TAJAWAL}`;
@@ -128,7 +105,7 @@ export default function WirdDownload({ item, lang, t }) {
       );
       ctx.fillText("muslimummah.app", S / 2, 1002);
 
-      const caption = `${item.ar}\n${item.en}\n${item.source[lang] || item.source.ar || ""}\n\n${t.shareText}\nwww.muslimummah.app`;
+      const caption = `${body}\n${item.source[lang] || item.source.ar || ""}\n\n${t.shareText}\nwww.muslimummah.app`;
       await shareCanvas(canvas, "muslim-ummah-wird.png", caption);
     } finally {
       setBusy(false);
