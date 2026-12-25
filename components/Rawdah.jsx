@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { Sprout, MapPin, Video, MessageCircle, Instagram, Clock, Building2, Share2, Send } from "lucide-react";
 import SectionHead from "./SectionHead";
+import { waNumber, canAskForLink, dayLabel, typeLabel, timeLabel } from "@/lib/lessonFormat";
 
 // Public (publishable) Supabase credentials — safe to expose; RLS allows reading published lessons only.
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://buvsgjiqtaftyexjvyzw.supabase.co";
@@ -393,6 +394,8 @@ const chip = (active) =>
   }`;
 
 export default function Rawdah({ lang = "ar" }) {
+  const en = lang === "en";
+  const tr = (ar, e) => (en ? e : ar);
   const [lessons, setLessons] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState(false);
@@ -462,66 +465,72 @@ export default function Rawdah({ lang = "ar" }) {
   return (
     <section className="py-14 md:py-20 bg-pearl-50 scroll-mt-24 min-h-screen">
       <div className="max-w-4xl mx-auto px-6">
-        <SectionHead icon={Sprout} kicker="مجالس ودروس الذكر" title="روضة"
-          desc="دليل أسبوعي لمجالس ودروس الذكر — بحث وتصفية حسب اليوم والفئة." />
+        <SectionHead icon={Sprout} kicker={tr("مجالس ودروس الذكر", "Lessons & Dhikr Gatherings")} title={tr("روضة", "Rawdah")}
+          desc={tr("دليل أسبوعي لمجالس ودروس الذكر — بحث وتصفية حسب اليوم والفئة.", "A weekly guide to lessons and dhikr gatherings. Search, or filter by day and audience.")} />
 
         <div className="mb-7 text-center rounded-2xl border border-pearl-200 bg-white px-6 py-5">
-          <p className="font-quran text-lg md:text-2xl text-sage-600 leading-loose">
+          <p lang="ar" dir="rtl" className="font-quran text-lg md:text-2xl text-sage-600 leading-loose">
             «إذا مَرَرْتُم برياضِ الجنةِ فارْتَعُوا». قيل: وما رياضُ الجنة؟ قال: «حِلَقُ الذِّكْر».
           </p>
-          <p className="text-xs text-slate-400 mt-2">رواه الترمذي</p>
+          <p className="text-xs text-slate-400 mt-2">{tr("رواه الترمذي", "Narrated by at-Tirmidhi")}</p>
         </div>
 
         <input
           value={q} onChange={(e) => setQ(e.target.value)}
-          placeholder="ابحثي باسم الداعية أو العنوان أو المنطقة أو المسجد…"
+          placeholder={tr("ابحثي باسم الداعية أو العنوان أو المنطقة أو المسجد…", "Search in Arabic: speaker, title, area or mosque…")}
           className="w-full px-5 py-3.5 rounded-xl border border-pearl-300 bg-white text-ink outline-none focus:border-sage-300 transition-colors mb-6"
         />
 
         {/* Primary filter: audience */}
         <div className="flex flex-wrap gap-2 mb-3">
-          {[["all", "الكل"], ["نساء", "دروس النساء"]].map(([val, label]) => (
+          {[["all", tr("الكل", "All")], ["نساء", tr("دروس النساء", "Women's lessons")]].map(([val, label]) => (
             <button key={val} onClick={() => setGender(val)} className={chip(gender === val)}>{label}</button>
           ))}
         </div>
 
         {gender === "نساء" && (
           <div className="mb-5 rounded-xl border px-4 py-3 text-sm leading-relaxed bg-[#fbf1f3] dark:bg-white border-[#eddada] dark:border-pearl-200 text-[#7a5252] dark:text-ink">
-            🔒 مجالس الذكر التي تقدّمها الداعيات <strong>للنساء فقط</strong> — لا يُسمح للرجال بالدخول، ولا يُسمح بتسجيل المحاضرات؛ حفظًا للأصوات والخصوصية.
+            {en ? (
+              <>🔒 These circles are <strong>for women only</strong>. Men may not enter and recording is not allowed, to protect voices and privacy.</>
+            ) : (
+              <>🔒 مجالس الذكر التي تقدّمها الداعيات <strong>للنساء فقط</strong> — لا يُسمح للرجال بالدخول، ولا يُسمح بتسجيل المحاضرات؛ حفظًا للأصوات والخصوصية.</>
+            )}
           </div>
         )}
 
         {!searching && (
           <div className="flex flex-wrap gap-2 mb-8">
             {daysWithLessons.map((dn) => (
-              <button key={dn} onClick={() => setDay(dn)} className={chip(day === dn)}>{dn}</button>
+              <button key={dn} onClick={() => setDay(dn)} className={chip(day === dn)}>{dayLabel(dn, en)}</button>
             ))}
           </div>
         )}
 
         {searching && (
           <p className="text-sm text-slate-500 mb-6">
-            {results.length ? `وجدنا ${results.length} نتيجة لـ «${q}»` : `لا توجد نتائج لـ «${q}»`}
+            {results.length
+              ? tr(`وجدنا ${results.length} نتيجة لـ «${q}»`, `Results for “${q}”: ${results.length}`)
+              : tr(`لا توجد نتائج لـ «${q}»`, `No results for “${q}”`)}
           </p>
         )}
 
         <p className="text-xs text-slate-400 mb-4 flex items-center gap-1.5">
-          <Clock size={13} /> جميع الأوقات بتوقيت الكويت (GMT+3) · All times shown in Kuwait time
+          <Clock size={13} /> {tr("جميع الأوقات بتوقيت الكويت (GMT+3)", "All times are Kuwait time (GMT+3). Lesson details are shown in Arabic, as announced.")}
         </p>
 
         {loading ? (
-          <p className="text-center text-slate-500 py-16">جارٍ التحميل…</p>
+          <p className="text-center text-slate-500 py-16">{tr("جارٍ التحميل…", "Loading…")}</p>
         ) : err ? (
-          <p className="text-center text-slate-500 py-16">تعذّر تحميل الدروس الآن.</p>
+          <p className="text-center text-slate-500 py-16">{tr("تعذّر تحميل الدروس الآن.", "Couldn't load the lessons right now.")}</p>
         ) : results.length === 0 ? (
-          <p className="text-center text-slate-500 py-16">لا توجد دروس مطابقة.</p>
+          <p className="text-center text-slate-500 py-16">{tr("لا توجد دروس مطابقة.", "No matching lessons.")}</p>
         ) : (
           <>
             {!searching && (
               <div className="mb-4">
                 <button type="button" onClick={() => shareScheduleImage(day, results)}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium text-cream bg-sage-600 hover:bg-sage-700 transition-colors">
-                  <Share2 size={15} /> مشاركة جدول {day} كصورة
+                  <Share2 size={15} /> {tr(`مشاركة جدول ${day} كصورة`, `Share ${dayLabel(day, true)}'s schedule as an image (Arabic)`)}
                 </button>
               </div>
             )}
@@ -537,9 +546,11 @@ export default function Rawdah({ lang = "ar" }) {
 
 function Card({ l, showDay, lang = "ar" }) {
   const en = lang === "en";
+  const tr = (ar, e) => (en ? e : ar);
   const women = genderOf(l) === "نساء";
   const maps = l.location ? `https://maps.google.com/?q=${encodeURIComponent((l.location || "") + " " + (l.area || ""))}` : null;
-  const wa = l.phone ? `https://wa.me/965${String(l.phone).replace(/\D/g, "")}` : null;
+  const waNum = waNumber(l.phone);
+  const wa = waNum ? `https://wa.me/${waNum}` : null;
   // Normalize the Telegram value so a bare handle (e.g. "umabdulkarim" or
   // "@umabdulkarim" or "t.me/...") becomes a full https link — otherwise it
   // resolves relative to the site and 404s.
@@ -554,8 +565,8 @@ function Card({ l, showDay, lang = "ar" }) {
   // sponsor) to request it — a ready WhatsApp message — instead of a channel
   // where the link is hard to find. Falls back to Instagram, then the group.
   const askMsg = `السلام عليكم، أرجو تزويدي برابط زوم لدرس «${l.title || "الدرس"}»${l.day ? ` (${l.day}${l.time ? " " + l.time : ""})` : ""}. جزاكم الله خيرًا.`;
-  const askLink = l.phone
-    ? `https://wa.me/965${String(l.phone).replace(/\D/g, "")}?text=${encodeURIComponent(askMsg)}`
+  const askLink = wa
+    ? `${wa}?text=${encodeURIComponent(askMsg)}`
     : tg
     ? tg
     : l.instagram
@@ -574,53 +585,53 @@ function Card({ l, showDay, lang = "ar" }) {
     <article className={`rounded-2xl p-5 border border-pearl-200 hover:shadow-pine transition-shadow ${tint}`}>
       <div className="flex flex-wrap items-center gap-1.5 mb-2">
         {ended ? (
-          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-pearl-300 text-slate-500">انتهى</span>
+          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-pearl-300 text-slate-500">{tr("انتهى", "Ended")}</span>
         ) : (
           <span className={`px-2.5 py-1 rounded-full text-xs font-bold text-cream ${women ? "bg-[#b58d88]" : "bg-[#5a7a8a]"}`}>
-            {women ? "للنساء" : "للجميع"}
+            {women ? tr("للنساء", "Women") : tr("للجميع", "Everyone")}
           </span>
         )}
         {Array.isArray(l.types) && l.types.map((tp) => (
           <span key={tp} className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
             tp === "اونلاين" ? "bg-[#e6eef5] text-[#5a7a8a]" : "bg-sage-100 text-sage-700"
-          }`}>{tp === "اونلاين" ? "🖥️ اونلاين" : tp === "حضوري" ? "🕌 حضوري" : tp}</span>
+          }`}>{typeLabel(tp, en)}</span>
         ))}
       </div>
-      <h3 className="text-lg font-bold text-ink leading-snug">{l.title}</h3>
-      {l.teacher && <p className="text-sage-600 font-semibold mt-1">{l.teacher}</p>}
+      <h3 className="text-lg font-bold text-ink leading-snug"><bdi>{l.title}</bdi></h3>
+      {l.teacher && <p className="text-sage-600 font-semibold mt-1"><bdi>{l.teacher}</bdi></p>}
       <div className="flex items-center gap-2 mt-1.5 text-sm">
-        <span className="font-bold text-pine-800">{l.day}</span>
+        <span className="font-bold text-pine-800">{dayLabel(l.day, en)}</span>
         {l.lesson_date && <span className="text-slate-400">— {fmtDate(l.lesson_date)}</span>}
-        {l.is_recurring && <span className="text-xs text-sage-600 font-medium">(أسبوعي)</span>}
+        {l.is_recurring && <span className="text-xs text-sage-600 font-medium">{tr("(أسبوعي)", "(weekly)")}</span>}
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-slate-500 mt-2.5">
-        {l.time && <span className="flex items-center gap-1"><Clock size={14} /> {l.time}</span>}
-        {l.area && <span className="flex items-center gap-1"><MapPin size={14} /> {l.area}</span>}
-        {l.location && <span className="flex items-center gap-1"><Building2 size={14} /> {l.location}</span>}
+        {l.time && <span className="flex items-center gap-1"><Clock size={14} /> <bdi>{timeLabel(l.time, en)}</bdi></span>}
+        {l.area && <span className="flex items-center gap-1"><MapPin size={14} /> <bdi>{l.area}</bdi></span>}
+        {l.location && <span className="flex items-center gap-1"><Building2 size={14} /> <bdi>{l.location}</bdi></span>}
       </div>
       {!ended && (
         <div className="flex flex-wrap gap-2 mt-4">
           {maps && (
             <a className={`${btn} border border-sage-300 text-sage-600 bg-white hover:bg-sage-100`} href={maps} target="_blank" rel="noopener noreferrer">
-              <MapPin size={15} /> الموقع
+              <MapPin size={15} /> {tr("الموقع", "Location")}
             </a>
           )}
-          {/* Zoom is the primary way to join. When there is no Zoom link, send
+          {/* Zoom is the primary way to join. When an online lesson has no Zoom link, send
               people to the da‘iyah's own contact to request it — not the lesson
               channel where the link is hard to find. */}
           {l.zoom_link ? (
             women ? (
               <button type="button" onClick={() => setShowWarn(true)} className={`${btn} text-cream bg-sage-600 hover:bg-sage-700`}>
-                <Video size={15} /> انضمي عبر زوم
+                <Video size={15} /> {tr("انضمي عبر زوم", "Join via Zoom")}
               </button>
             ) : (
               <a className={`${btn} text-cream`} style={{ background: "#5a7a8a" }} href={l.zoom_link} target="_blank" rel="noopener noreferrer">
-                <Video size={15} /> انضم عبر زوم
+                <Video size={15} /> {tr("انضم عبر زوم", "Join via Zoom")}
               </a>
             )
-          ) : (
+          ) : canAskForLink(l) && (
             <a className={`${btn} text-cream`} style={{ background: "#5a7a8a" }} href={askLink} target="_blank" rel="noopener noreferrer">
-              <MessageCircle size={15} /> تواصل مع الداعية للرابط
+              <MessageCircle size={15} /> {tr("تواصل مع الداعية للرابط", "Contact for the link")}
             </a>
           )}
           {l.instagram && (
@@ -630,22 +641,22 @@ function Card({ l, showDay, lang = "ar" }) {
           )}
           {tg && (
             <a className={`${btn} border border-pearl-300 text-slate-500 bg-white hover:bg-pearl-100`} href={tg} target="_blank" rel="noopener noreferrer">
-              <Send size={15} /> تيليجرام
+              <Send size={15} /> {tr("تيليجرام", "Telegram")}
             </a>
           )}
           {l.channel_link && (
             <a className={`${btn} border border-pearl-300 text-slate-500 bg-white hover:bg-pearl-100`} href={l.channel_link} target="_blank" rel="noopener noreferrer">
-              <MessageCircle size={15} /> القناة
+              <MessageCircle size={15} /> {tr("القناة", "Channel")}
             </a>
           )}
           {wa && (
             <a className={`${btn} border border-pearl-300 text-slate-500 bg-white hover:bg-pearl-100`} href={wa} target="_blank" rel="noopener noreferrer">
-              <MessageCircle size={15} /> واتساب
+              <MessageCircle size={15} /> {tr("واتساب", "WhatsApp")}
             </a>
           )}
           <button type="button" onClick={() => shareLessonImage(l)}
             className={`${btn} border border-sage-300 text-sage-600 bg-white hover:bg-sage-100`}>
-            <Share2 size={15} /> مشاركة كصورة
+            <Share2 size={15} /> {tr("مشاركة كصورة", "Share as image (Arabic)")}
           </button>
         </div>
       )}

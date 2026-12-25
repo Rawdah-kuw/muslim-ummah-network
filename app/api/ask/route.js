@@ -33,11 +33,80 @@ function titleOf(slug, lang) {
   return b ? b.title[lang] || b.title.ar : slug;
 }
 
-function score(words, text) {
-  const t = text.toLowerCase();
-  let s = 0;
-  for (const w of words) if (t.includes(w)) s++;
-  return s;
+// --- Passage search -------------------------------------------------------
+// Words that appear everywhere say nothing about the topic; ignoring them (and
+// weighting rare words higher) keeps unrelated pages out of the sources.
+const STOP = new Set((
+  "the and for are was were with that this from what which who whom whose how why when where does did can could should would will has have had not but you your they them their his her its our about into than then there here been being also any all some more most best good new tell give explain meaning mean means say says said " +
+  "ما ماذا من هل كيف متى اين لماذا على الى عن في هو هي هذا هذه ذلك التي الذي كان ان او ثم مع كل بين عند قال لا لم لن قد بعد قبل حكم معنى افضل"
+).split(" "));
+
+function normalize(s) {
+  return s.normalize("NFKC").toLowerCase()
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+    .replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+const NORMALIZED_STOP = new Set([...STOP].map(normalize));
+
+let index = null; // passages, normalized once per server instance
+const passagesIndex = () => (index ||= corpus.map((c) => ({ c, t: ` ${normalize(c.text)} ` })));
+
+function findPassages(q, limit = 6) {
+  const words = [...new Set(normalize(q).split(" "))]
+    .filter((w) => w.length > 2 && !NORMALIZED_STOP.has(w))
+    // Arabic words carry prefixes (ال، وال، بال…), so match them inside words;
+    // English words must match from the start of a word.
+    .map((w) => (/[\u0600-\u06FF]/.test(w) ? w.replace(/^ال(?=.{3})/, "") : ` ${w}`));
+  const all = passagesIndex();
+  const weighted = words.map((w) => {
+    const df = all.reduce((n, x) => n + (x.t.includes(w) ? 1 : 0), 0);
+    return { w, idf: df ? Math.log(1 + all.length / df) : 0 };
+  }).filter((x) => x.idf > 0);
+  return all
+    .map((x) => ({ c: x.c, s: weighted.reduce((n, k) => n + (x.t.includes(k.w) ? k.idf : 0), 0) }))
+    .filter((x) => x.s > 0)
+    .sort((a, b) => b.s - a.s)
+    .slice(0, limit);
+}
+
+// "Which book should I read?" is answered from the library's own book list, not
+// from inside the books, where no page can answer it.
+function asksForABook(q) {
+  const en = q.toLowerCase().replace(/books? of (allah|god)/g, "");
+  return /\b(best|good|suitable|recommend\w*|suggest\w*)\b.{0,40}\bbooks?\b|\b(which|what) books?\b|\bbooks?\b.{0,20}\b(for (a |the )?(new|beginner)|to (start|begin) with)/.test(en)
+    || /(افضل|انسب|اي|رشح|اقترح|انصح|تنصح|ابدا)\S*\s(\S+\s){0,3}(كتاب|كتب)|(كتاب|كتب)\s(\S+\s){0,2}(للمبتدي|للمسلم الجديد|مناسب)/.test(normalize(q).replace(/ئ/g, "ي"));
+}
+
+// --- Gemini ---------------------------------------------------------------
+// gemini-2.0-flash was shut down 2026-06-01; gemini-2.5 is closed to new keys.
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+
+// Returns the answer text, or "" after logging why there is none. The log holds
+// status codes only: never the question or the key.
+async function askGemini(prompt) {
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_KEY },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+      signal: AbortSignal.timeout(12_000),
+    });
+    const data = await r.json().catch(() => null);
+    const cand = data?.candidates?.[0];
+    // The text is not always in the first part (thinking models add their own).
+    const text = (cand?.content?.parts || []).filter((p) => !p.thought && p.text).map((p) => p.text).join("").trim();
+    if (!text) {
+      console.error("[ask] no answer", {
+        model: MODEL, http: r.status, error: data?.error?.status,
+        finish: cand?.finishReason, blocked: data?.promptFeedback?.blockReason,
+      });
+    }
+    return text;
+  } catch (e) {
+    console.error("[ask] request failed", { model: MODEL, error: e?.name });
+    return "";
+  }
 }
 
 export async function POST(req) {
@@ -58,48 +127,33 @@ export async function POST(req) {
   if (!q) return Response.json({ error: "empty" }, { status: 400 });
   if (!process.env.GEMINI_KEY) return Response.json({ error: "no-key" }, { status: 500 });
 
-  const words = q.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
-  const top = corpus
-    .map((c) => ({ c, s: score(words, c.text) }))
-    .filter((x) => x.s > 0)
-    .sort((a, b) => b.s - a.s)
-    .slice(0, 6);
+  const bookQuestion = asksForABook(q);
+  const top = bookQuestion ? [] : findPassages(q);
+  if (!bookQuestion && !top.length) return Response.json({ answer: "", sources: [], notFound: true });
 
-  if (!top.length) return Response.json({ answer: "", sources: [], notFound: true });
-
-  const passages = top
-    .map((x, i) => `[${i + 1}] (${titleOf(x.c.book, lang)} — ص ${x.c.page})\n${x.c.text}`)
-    .join("\n\n");
-
-  const instruction =
-    lang === "ar"
+  let instruction, material;
+  if (bookQuestion) {
+    instruction = lang === "ar"
+      ? "السائل يبحث عن كتاب. رشّح من قائمة كتب المكتبة التالية فقط ما يناسب سؤاله (ثلاثة كتب كحدّ أقصى)، واذكر عنوان كل كتاب كما هو مكتوب وسبب مناسبته اعتمادًا على وصفه فقط. لا تذكر كتابًا من خارج القائمة، ولا تقل إن كتابًا هو «الأفضل». إن لم يناسبه شيء فقل ذلك بوضوح."
+      : "The user is looking for a book. Suggest only from the following list of the library's books (three at most). Give each title exactly as written and say why it suits the question, based only on its description. Do not mention any book outside the list and do not call any book \"the best\". If none suits, say so clearly.";
+    material = BOOKS.map((b) => `- ${b.title[lang]} | ${b.author[lang]} | ${b.desc[lang]}`).join("\n");
+  } else {
+    instruction = lang === "ar"
       ? "أجب فقط من المقاطع التالية المأخوذة من كتب إسلامية معتمدة. إن لم تجد الجواب فيها فقل بوضوح: «لم أجد إجابة في الكتب المعتمدة، راجع أهل العلم». اذكر اسم الكتاب والصفحة لكل معلومة. لا تخترع ولا تُفتِ من عندك."
       : "Answer ONLY from the following passages taken from approved Islamic books. If the answer is not in them, say clearly: \"I could not find an answer in the approved books; please consult scholars.\" Cite the book name and page for each point. Do not invent or issue your own ruling.";
-
-  const prompt = `${instruction}\n\n${lang === "ar" ? "المقاطع" : "Passages"}:\n${passages}\n\n${lang === "ar" ? "السؤال" : "Question"}: ${q}`;
-
-  // gemini-2.0-flash was shut down 2026-06-01; gemini-2.5 is closed to new keys.
-  const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-  const sources = top.map((x) => ({ title: titleOf(x.c.book, lang), page: x.c.page, slug: x.c.book }));
-  const askGemini = async () => {
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${process.env.GEMINI_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-      }
-    );
-    const data = await r.json();
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-  };
-  try {
-    // One retry smooths over transient "model is experiencing high demand".
-    let answer = await askGemini();
-    if (!answer) answer = await askGemini();
-    return Response.json({ answer, sources });
-  } catch {
-    // Still return the matching book pages so the client shows results.
-    return Response.json({ answer: "", sources }, { status: 200 });
+    material = top.map((x, i) => `[${i + 1}] (${titleOf(x.c.book, lang)} — ${lang === "ar" ? "ص" : "p."} ${x.c.page})\n${x.c.text}`).join("\n\n");
   }
+  const prompt = `${instruction}\n\n${bookQuestion ? (lang === "ar" ? "كتب المكتبة" : "Library books") : (lang === "ar" ? "المقاطع" : "Passages")}:\n${material}\n\n${lang === "ar" ? "السؤال" : "Question"}: ${q}`;
+
+  // One retry smooths over a busy model or a slow reply.
+  const answer = (await askGemini(prompt)) || (await askGemini(prompt));
+
+  const sources = bookQuestion
+    ? BOOKS.filter((b) => answer.includes(b.title[lang])).map((b) => ({ title: b.title[lang], page: null, slug: bookSlug(b) }))
+    : top
+        .filter((x, i) => top.findIndex((y) => y.c.book === x.c.book && y.c.page === x.c.page) === i)
+        .map((x) => ({ title: titleOf(x.c.book, lang), page: x.c.page, slug: x.c.book }));
+
+  // `unavailable` lets the page say so, instead of showing an empty answer box.
+  return Response.json({ answer, sources, ...(answer ? {} : { unavailable: true }) });
 }

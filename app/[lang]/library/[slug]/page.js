@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Download, BookOpen, FileText } from "lucide-react";
 import { BOOKS, CATS, CONTACT_EMAIL, bookSlug } from "@/lib/data";
+import { rightsOf } from "@/lib/bookRights";
 import { STR, LANGS } from "@/lib/i18n";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -91,7 +92,11 @@ export default function BookPage({ params }) {
             className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-medium border border-sage-300 text-sage-600 bg-white hover:bg-sage-100 transition-colors" />
         </div>
 
-        <p className="mt-14 text-xs text-slate-400 leading-relaxed">
+        <p className="mt-10 rounded-xl border border-pearl-200 bg-white px-5 py-4 text-sm text-slate-600 leading-relaxed">
+          <strong className="text-pine-800">{t.rightsLabel}:</strong> {rightsOf(b)[lang]}
+        </p>
+
+        <p className="mt-8 text-xs text-slate-400 leading-relaxed">
           {t.rightsNotice}{" "}
           <a href={`mailto:${CONTACT_EMAIL}`} dir="ltr" className="text-sage-600 hover:underline">{CONTACT_EMAIL}</a>
         </p>

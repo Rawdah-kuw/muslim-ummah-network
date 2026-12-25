@@ -60,15 +60,21 @@ export default function AskLibrary({ t, lang, embedded = false }) {
             </div>
           ) : (
             <div className="bg-white border border-pearl-200 rounded-2xl p-6">
-              <p className="text-ink leading-loose whitespace-pre-wrap">{res.answer}</p>
+              {res.answer ? (
+                <p className="text-ink leading-loose whitespace-pre-wrap">{res.answer}</p>
+              ) : (
+                <p role="status" className="text-slate-600 leading-relaxed">
+                  {res.sources?.length ? t.askNoAnswerPages : t.askError}
+                </p>
+              )}
               {res.sources && res.sources.length > 0 && (
                 <div className="mt-5 pt-4 border-t border-pearl-200">
-                  <p className="text-xs text-slate-500 mb-2">{t.askSources}</p>
+                  <p className="text-xs text-slate-500 mb-2">{res.answer ? t.askSources : t.askRelated}</p>
                   <div className="flex flex-wrap gap-2">
                     {res.sources.map((s, i) => (
                       <Link key={i} href={`/${lang}/library/${s.slug}`}
                         className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-pearl-100 hover:bg-sage-100 text-sage-600 border border-pearl-300 transition-colors">
-                        <BookOpen size={12} /> {s.title} — ص {s.page}
+                        <BookOpen size={12} /> {s.title}{s.page ? ` — ${lang === "ar" ? "ص" : "p."} ${s.page}` : ""}
                       </Link>
                     ))}
                   </div>

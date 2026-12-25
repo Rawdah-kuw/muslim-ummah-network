@@ -34,6 +34,7 @@ export default function Footer({ t, lang }) {
           className="inline-flex items-center gap-1.5 text-sm font-medium text-sage-600 hover:underline">
           <Mail size={15} /> {t.contactUs}: <span dir="ltr">{CONTACT_EMAIL}</span>
         </a>
+        <a href={`/${lang}/sources`} className="text-xs text-sage-600 hover:underline">{t.sourcesNav}</a>
         <a href={`/${lang}/privacy`} className="text-xs text-sage-600 hover:underline">
           {lang === "ar" ? "سياسة الخصوصية" : "Privacy Policy"}
         </a>
