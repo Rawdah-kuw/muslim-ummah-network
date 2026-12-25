@@ -1,6 +1,7 @@
 import "../globals.css";
 import { Tajawal, Amiri, Inter, Noto_Naskh_Arabic } from "next/font/google";
 import { STR, LANGS } from "@/lib/i18n";
+import MushafKeeper from "@/components/MushafKeeper";
 
 const tajawal = Tajawal({ subsets: ["arabic", "latin"], weight: ["400", "500", "700", "800"], variable: "--font-tajawal", display: "swap" });
 const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "700", "800"], variable: "--font-inter", display: "swap" });
@@ -71,6 +72,7 @@ export default function RootLayout({ children, params }) {
               "if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}",
           }}
         />
+        <MushafKeeper lang={lang} />
         {children}
       </body>
     </html>

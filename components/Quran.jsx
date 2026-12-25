@@ -1,13 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { JUZ_PAGES, QURAN_PAGES, SURAHS } from "@/lib/quranIndex";
-
-const LAST_PAGE_KEY = "quran-page";
-const CACHE = "mushaf-hafs-1441"; // also named in public/sw.js
-const pageUrl = (n) => `/mushaf/hafs-1441/${String(n).padStart(3, "0")}.webp`;
-const ALL_PAGES = Array.from({ length: QURAN_PAGES }, (_, i) => i + 1);
+import {
+  LAST_PAGE_KEY, getOffline, pageUrl, pauseOffline, readKey, startOffline, subscribeOffline, writeKey,
+} from "@/lib/mushafOffline";
 
 const validPage = (v) => {
   const n = Number(v);
@@ -18,75 +16,40 @@ const validPage = (v) => {
 function initialPage() {
   const fromUrl = validPage(new URLSearchParams(window.location.search).get("page"));
   if (fromUrl) return fromUrl;
-  try {
-    return validPage(localStorage.getItem(LAST_PAGE_KEY)) || 1;
-  } catch {
-    return 1;
-  }
+  return validPage(readKey(LAST_PAGE_KEY)) || 1;
 }
 
 // Last entry that starts on or before the page.
 const surahAt = (page) => SURAHS.filter((s) => s.page <= page).at(-1).n;
 const juzAt = (page) => JUZ_PAGES.filter((p) => p <= page).length;
 
-// Saves all pages on the device so the mushaf opens without internet.
-function OfflineButton({ t }) {
-  const [saved, setSaved] = useState(null); // null until the cache was read
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const alive = useRef(true);
-
+// The download starts by itself (see MushafKeeper); this only reports on it.
+function OfflineStatus({ t, lang }) {
+  const [{ status, saved }, setState] = useState({ status: "off", saved: 0 });
   useEffect(() => {
-    alive.current = true;
-    if ("caches" in window && "serviceWorker" in navigator) {
-      caches.open(CACHE).then((c) => c.keys()).then((k) => alive.current && setSaved(k.length)).catch(() => {});
-    }
-    return () => {
-      alive.current = false;
-    };
+    setState(getOffline());
+    return subscribeOffline(setState);
   }, []);
 
-  const save = async () => {
-    setBusy(true);
-    setFailed(false);
-    try {
-      await navigator.storage?.persist?.();
-      const cache = await caches.open(CACHE);
-      const have = new Set((await cache.keys()).map((r) => new URL(r.url).pathname));
-      const queue = ALL_PAGES.map(pageUrl).filter((u) => !have.has(u));
-      let done = QURAN_PAGES - queue.length;
-      setSaved(done);
-      await Promise.all(
-        Array.from({ length: 4 }, async () => {
-          while (queue.length && alive.current) {
-            await cache.add(queue.shift());
-            done += 1;
-            if (alive.current) setSaved(done);
-          }
-        })
-      );
-    } catch {
-      if (alive.current) setFailed(true);
-    }
-    if (alive.current) setBusy(false);
-  };
-
-  if (saved === null) return null;
-  if (saved >= QURAN_PAGES) {
+  if (status === "off") return null;
+  if (status === "done") {
     return (
       <p className="flex items-center justify-center gap-1.5 text-sm text-sage-600 mt-4">
         <Check size={16} /> {t.quranOfflineReady}
       </p>
     );
   }
+  const saving = status === "saving";
   return (
-    <div className="text-center mt-4">
-      <button type="button" onClick={save} disabled={busy}
-        className="inline-flex items-center gap-2 px-4 h-11 rounded-xl border border-sage-300 text-sm font-medium text-sage-600 hover:bg-sage-100 transition-colors disabled:opacity-70">
-        <Download size={16} />
-        {busy ? <>{t.quranOfflineBusy} <span dir="ltr">{saved} / {QURAN_PAGES}</span></> : t.quranOffline}
+    <div className="text-center text-xs text-slate-500 mt-4">
+      <p role={status === "error" ? "alert" : undefined}>
+        {saving ? t.quranOfflineBusy : status === "error" ? t.quranOfflineError : t.quranOfflinePaused}{" "}
+        <span dir="ltr" className="tabular-nums">{saved} / {QURAN_PAGES}</span>
+      </p>
+      <button type="button" onClick={() => (saving ? pauseOffline() : startOffline(lang, { asked: true }))}
+        className="mt-1 h-11 px-4 text-sm font-medium text-sage-600 hover:underline">
+        {saving ? t.quranOfflineStop : t.quranOffline}
       </button>
-      {failed && <p role="alert" className="text-xs text-slate-500 mt-2">{t.quranOfflineError}</p>}
     </div>
   );
 }
@@ -107,11 +70,7 @@ export default function Quran({ t, lang }) {
     setSurah(surahNo ?? surahAt(n)); // several short surahs can share a page
     setStatus("loading");
     setAttempt((a) => a + 1);
-    try {
-      localStorage.setItem(LAST_PAGE_KEY, String(n));
-    } catch {
-      /* ignore */
-    }
+    writeKey(LAST_PAGE_KEY, String(n));
     window.history.replaceState(window.history.state, "", `?page=${n}`);
   }, []);
 
@@ -220,7 +179,7 @@ export default function Quran({ t, lang }) {
         </button>
       </div>
 
-      <OfflineButton t={t} />
+      <OfflineStatus t={t} lang={lang} />
 
       <p className="text-xs text-slate-400 text-center leading-relaxed mt-4 px-3">
         {t.quranSource}{" "}

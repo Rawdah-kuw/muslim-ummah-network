@@ -1,6 +1,6 @@
 // Minimal service worker — enables PWA installability + light offline fallback.
 const CACHE = "mu-cache-v2";
-// Mushaf pages: kept across releases, also filled by components/Quran.jsx.
+// Mushaf pages: kept across releases, also filled by lib/mushafOffline.js.
 const MUSHAF_CACHE = "mushaf-hafs-1441";
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -47,7 +47,7 @@ self.addEventListener("fetch", (e) => {
         // Offline, /ar/quran?page=5 is the same document as /ar/quran.
         const exact = await caches.match(req);
         if (exact) return exact;
-        const page = req.mode === "navigate" && (await caches.match(req, { ignoreSearch: true }));
+        const page = req.mode === "navigate" && (await caches.match(url.origin + url.pathname));
         return page || Response.error();
       })
   );
