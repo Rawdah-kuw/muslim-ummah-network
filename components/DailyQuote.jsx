@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Quote as QuoteIcon, RefreshCw } from "lucide-react";
 import QuoteDownload from "./QuoteDownload";
 import { QUOTES } from "@/lib/quotes";
+import { kuwaitDay } from "@/lib/wird";
 
 // "Quote of the Day" from Sheikh Ali's books. The English page shows only
 // quotes that have an English text (verbatim excerpts), never Arabic-only
@@ -12,12 +13,8 @@ export default function DailyQuote({ t, lang }) {
   // Use bilingual quotes for BOTH languages so the daily quote (and "another
   // quote") is the SAME item in Arabic and English — its two translations.
   const list = useMemo(() => QUOTES.filter((q) => q.en), []);
-  const start = useMemo(() => {
-    const now = new Date();
-    const s = new Date(now.getFullYear(), 0, 0);
-    const day = Math.floor((now - s) / 86400000);
-    return list.length ? (day + 3) % list.length : 0;
-  }, [list]);
+  // The app picks its quote of the day the same way (lib/data/content.dart).
+  const start = useMemo(() => (list.length ? kuwaitDay() % list.length : 0), [list]);
   const [i, setI] = useState(start);
 
   if (!list.length) return null;

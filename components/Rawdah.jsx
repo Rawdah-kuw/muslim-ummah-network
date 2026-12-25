@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { Sprout, MapPin, Video, MessageCircle, Instagram, Clock, Building2, Share2, Send } from "lucide-react";
 import SectionHead from "./SectionHead";
 import { waNumber, canAskForLink, dayLabel, typeLabel, timeLabel } from "@/lib/lessonFormat";
+import { loadCanvasFonts } from "@/lib/canvasFonts";
 
 // Public (publishable) Supabase credentials — safe to expose; RLS allows reading published lessons only.
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://buvsgjiqtaftyexjvyzw.supabase.co";
@@ -170,8 +171,11 @@ function drawWrapped(x, text, cx, y, maxW, lineH) {
   return y;
 }
 // Render a lesson as a 1080×1080 shareable card (like the daily-wird image), then share/download it.
+// Real font names for the share images; filled in before each drawing.
+let F = { amiri: "serif", tajawal: "sans-serif" };
+
 async function shareLessonImage(l) {
-  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch { /* ignore */ }
+  F = await loadCanvasFonts();
   const S = 1080;
   const c = document.createElement("canvas");
   c.width = S; c.height = S;
@@ -184,7 +188,7 @@ async function shareLessonImage(l) {
   x.strokeStyle = "#e7ddd8"; x.lineWidth = 3; roundRectPath(x, 56, 56, S - 112, S - 112, 46); x.stroke();
   x.direction = "rtl"; x.textAlign = "center";
 
-  x.fillStyle = accent; x.font = "600 32px Tajawal, sans-serif";
+  x.fillStyle = accent; x.font = `600 32px ${F.tajawal}`;
   x.fillText("روضة · مجالس ودروس الذكر", S / 2, 158);
 
   // Badges row: gender + type(s), centered.
@@ -193,7 +197,7 @@ async function shareLessonImage(l) {
     const online = tp === "اونلاين";
     badges.push({ t: tp, bg: online ? "#dbe7f0" : "#e2ece7", fg: online ? "#3f5f70" : "#3e5a4e" });
   }
-  x.font = "700 28px Tajawal, sans-serif";
+  x.font = `700 28px ${F.tajawal}`;
   const bw = badges.map((b) => x.measureText(b.t).width + 46);
   const btotal = bw.reduce((a, b) => a + b, 0) + 16 * (badges.length - 1);
   let bx = S / 2 - btotal / 2;
@@ -203,23 +207,23 @@ async function shareLessonImage(l) {
     bx += bw[i] + 16;
   }
 
-  x.fillStyle = "#1B3B2B"; x.font = "700 58px Amiri, serif";
+  x.fillStyle = "#1B3B2B"; x.font = `700 58px ${F.amiri}`;
   let ty = drawWrapped(x, l.title || "", S / 2, 352, S - 260, 76);
-  if (l.teacher) { x.fillStyle = "#4F7263"; x.font = "600 40px Tajawal, sans-serif"; x.fillText(`مع ${l.teacher}`, S / 2, ty + 26); ty += 92; }
+  if (l.teacher) { x.fillStyle = "#4F7263"; x.font = `600 40px ${F.tajawal}`; x.fillText(`مع ${l.teacher}`, S / 2, ty + 26); ty += 92; }
 
   x.strokeStyle = "#e7ddd8"; x.lineWidth = 2; x.beginPath(); x.moveTo(220, ty); x.lineTo(S - 220, ty); x.stroke(); ty += 82;
 
-  x.fillStyle = "#334155"; x.font = "500 40px Tajawal, sans-serif";
+  x.fillStyle = "#334155"; x.font = `500 40px ${F.tajawal}`;
   const dt = l.day + (l.lesson_date ? ` — ${fmtDate(l.lesson_date)}` : (l.is_recurring ? " (أسبوعي)" : ""));
   x.fillText(dt, S / 2, ty); ty += 62;
   if (l.time) { x.fillText(`${l.time} · بتوقيت الكويت`, S / 2, ty); ty += 62; }
   const loc = [l.area, l.location].filter(Boolean).join(" · ");
-  if (loc) { x.font = "500 36px Tajawal, sans-serif"; x.fillStyle = "#475569"; ty = drawWrapped(x, loc, S / 2, ty, S - 300, 52); ty += 8; }
+  if (loc) { x.font = `500 36px ${F.tajawal}`; x.fillStyle = "#475569"; ty = drawWrapped(x, loc, S / 2, ty, S - 300, 52); ty += 8; }
   const contact = [l.instagram ? `@${l.instagram}` : "", l.phone ? String(l.phone) : ""].filter(Boolean).join("  ·  ");
-  if (contact) { x.fillStyle = "#8792a3"; x.font = "400 32px Tajawal, sans-serif"; x.fillText(fit(x, contact, S - 300), S / 2, ty); }
+  if (contact) { x.fillStyle = "#8792a3"; x.font = `400 32px ${F.tajawal}`; x.fillText(fit(x, contact, S - 300), S / 2, ty); }
 
-  x.fillStyle = "#1B3B2B"; x.font = "700 42px Tajawal, sans-serif"; x.fillText("شبكة أمة الإسلام", S / 2, S - 152);
-  x.fillStyle = "#94A3B8"; x.font = "400 28px Tajawal, sans-serif"; x.fillText("muslimummah.app", S / 2, S - 108);
+  x.fillStyle = "#1B3B2B"; x.font = `700 42px ${F.tajawal}`; x.fillText("شبكة أمة الإسلام", S / 2, S - 152);
+  x.fillStyle = "#94A3B8"; x.font = `400 28px ${F.tajawal}`; x.fillText("muslimummah.app", S / 2, S - 108);
   x.fillText("صدقة جارية عن علي عبد العزيز الصدّيقي رحمه الله", S / 2, S - 68);
 
   c.toBlob(async (blob) => {
@@ -262,11 +266,11 @@ function fit(x, text, maxW) {
 // the left — so cards are shorter and more lessons fit per image.
 function rowHeight(x, l, S) {
   const cardW = S - 120;
-  const rightMaxW = Math.round(cardW * 0.54), leftMaxW = Math.round(cardW * 0.42);
-  x.font = "700 34px Amiri, serif";
+  const rightMaxW = Math.round(cardW * 0.51), leftMaxW = Math.round(cardW * 0.39);
+  x.font = `700 34px ${F.amiri}`;
   const titleLines = Math.min(2, wrapLines(x, l.title || "", rightMaxW).length || 1);
   const rightH = titleLines * 40 + (l.teacher ? 32 : 0);
-  x.font = "400 25px Tajawal, sans-serif";
+  x.font = `400 25px ${F.tajawal}`;
   const info = [l.time, l.area, l.location].filter(Boolean).join("  ·  ");
   const infoN = info ? Math.min(2, wrapLines(x, info, leftMaxW).length) : 0; // place name wraps instead of truncating
   const leftH = 34 + infoN * 30 + ((l.instagram || l.phone) ? 28 : 0);
@@ -278,7 +282,7 @@ function drawScheduleRow(x, l, top, S) {
   const tint = women ? "#fbf1f3" : "#eef4fa";
   const cardX = 60, cardW = S - 120;
   const slot = rowHeight(x, l, S) - 16;
-  const rightMaxW = Math.round(cardW * 0.54), leftMaxW = Math.round(cardW * 0.42);
+  const rightMaxW = Math.round(cardW * 0.51), leftMaxW = Math.round(cardW * 0.39);
   const xR = cardX + cardW - 34, xL = cardX + 34;
   x.fillStyle = tint; roundRectPath(x, cardX, top, cardW, slot, 22); x.fill();
   x.fillStyle = accent; roundRectPath(x, cardX + cardW - 12, top + 12, 7, slot - 24, 4); x.fill();
@@ -292,7 +296,7 @@ function drawScheduleRow(x, l, top, S) {
     badges.push({ t: tp, bg: online ? "#dbe7f0" : "#e2ece7", fg: online ? "#3f5f70" : "#3e5a4e" });
   }
   for (const b of badges) {
-    x.font = "700 21px Tajawal, sans-serif";
+    x.font = `700 21px ${F.tajawal}`;
     const w = x.measureText(b.t).width + 26;
     x.fillStyle = b.bg; roundRectPath(x, px, top + 16, w, 32, 16); x.fill();
     x.fillStyle = b.fg; x.textAlign = "center"; x.fillText(b.t, px + w / 2, top + 38);
@@ -300,19 +304,19 @@ function drawScheduleRow(x, l, top, S) {
   }
   x.textAlign = "left";
   let ly = top + 72;
-  x.fillStyle = "#475569"; x.font = "400 25px Tajawal, sans-serif";
+  x.fillStyle = "#475569"; x.font = `400 25px ${F.tajawal}`;
   const info = [l.time, l.area, l.location].filter(Boolean).join("  ·  ");
   const infoLines = info ? wrapLines(x, info, leftMaxW).slice(0, 2) : [];
   for (const ln of infoLines) { x.fillText(ln, xL, ly); ly += 30; }
   const contact = [l.instagram ? `@${l.instagram}` : "", l.phone ? String(l.phone) : ""].filter(Boolean).join(" · ");
-  if (contact) { x.fillStyle = "#94a3b8"; x.font = "400 23px Tajawal, sans-serif"; x.fillText(fit(x, contact, leftMaxW), xL, ly); }
+  if (contact) { x.fillStyle = "#94a3b8"; x.font = `400 23px ${F.tajawal}`; x.fillText(fit(x, contact, leftMaxW), xL, ly); }
   // RIGHT column: title (up to 2 lines) + teacher
   x.textAlign = "right";
-  x.fillStyle = "#1B3B2B"; x.font = "700 34px Amiri, serif";
+  x.fillStyle = "#1B3B2B"; x.font = `700 34px ${F.amiri}`;
   const lines = wrapLines(x, l.title || "", rightMaxW).slice(0, 2);
   let ry = top + 40;
   for (const ln of lines) { x.fillText(ln, xR, ry + 32); ry += 40; }
-  if (l.teacher) { x.fillStyle = "#4F7263"; x.font = "600 26px Tajawal, sans-serif"; x.fillText(fit(x, `مع ${l.teacher}`, rightMaxW), xR, ry + 26); }
+  if (l.teacher) { x.fillStyle = "#4F7263"; x.font = `600 26px ${F.tajawal}`; x.fillText(fit(x, `مع ${l.teacher}`, rightMaxW), xR, ry + 26); }
 }
 function scheduleDate(day, list) {
   const dated = (list || []).find((l) => l.lesson_date && l.day === day && !l.is_recurring);
@@ -325,33 +329,33 @@ function drawScheduleHeader(x, day, dateObj, S) {
   x.fillStyle = "#FDFBF7"; x.fillRect(0, 0, S, 1920);
   x.fillStyle = "#1B3B2B"; x.fillRect(0, 0, S, 188);
   x.textAlign = "center"; x.direction = "rtl";
-  x.fillStyle = "#a8c3b4"; x.font = "500 28px Tajawal, sans-serif"; x.fillText("روضة · مجالس ودروس الذكر", S / 2, 54);
-  x.fillStyle = "#FDFBF7"; x.font = "700 50px Tajawal, sans-serif"; x.fillText(day, S / 2, 114);
+  x.fillStyle = "#a8c3b4"; x.font = `500 28px ${F.tajawal}`; x.fillText("روضة · مجالس ودروس الذكر", S / 2, 54);
+  x.fillStyle = "#FDFBF7"; x.font = `700 50px ${F.tajawal}`; x.fillText(day, S / 2, 114);
   let sub = "";
   try {
     const g = new Intl.DateTimeFormat("ar", { day: "numeric", month: "long" }).format(dateObj);
     const h = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", { day: "numeric", month: "long" }).format(dateObj);
     sub = `${g} · ${h}`;
   } catch { /* ignore */ }
-  if (sub) { x.fillStyle = "#c9dcd0"; x.font = "500 30px Tajawal, sans-serif"; x.fillText(sub, S / 2, 158); }
+  if (sub) { x.fillStyle = "#c9dcd0"; x.font = `500 30px ${F.tajawal}`; x.fillText(sub, S / 2, 158); }
   // «The Prophet ﷺ said» (attribution on top only) + the hadith of Rawdah.
-  x.fillStyle = "#6f8d7f"; x.font = "600 26px Tajawal, sans-serif";
+  x.fillStyle = "#6f8d7f"; x.font = `600 26px ${F.tajawal}`;
   x.fillText("قال رسول الله ﷺ:", S / 2, 230);
-  x.fillStyle = "#1B3B2B"; x.font = "700 33px Amiri, serif";
+  x.fillStyle = "#1B3B2B"; x.font = `700 33px ${F.amiri}`;
   x.fillText("«إذا مَرَرْتُم برياضِ الجنةِ فارْتَعُوا»", S / 2, 278);
-  x.fillStyle = "#6f8d7f"; x.font = "500 24px Tajawal, sans-serif";
+  x.fillStyle = "#6f8d7f"; x.font = `500 24px ${F.tajawal}`;
   x.fillText("قيل: وما رياضُ الجنة؟ قال: «حِلَقُ الذِّكْر» — رواه الترمذي", S / 2, 318);
   x.strokeStyle = "#e4dbd3"; x.lineWidth = 2; x.beginPath(); x.moveTo(150, 348); x.lineTo(S - 150, 348); x.stroke();
 }
 function drawScheduleFooter(x, S, page, total) {
   const H = 1920;
   x.textAlign = "center"; x.direction = "rtl";
-  if (total > 1) { x.fillStyle = "#94A3B8"; x.font = "400 24px Tajawal, sans-serif"; x.fillText(`${page} / ${total}`, S / 2, H - 150); }
-  x.fillStyle = "#94A3B8"; x.font = "400 26px Tajawal, sans-serif"; x.fillText("جميع الأوقات بتوقيت الكويت (GMT+3)", S / 2, H - 96);
-  x.fillStyle = "#1B3B2B"; x.font = "700 32px Tajawal, sans-serif"; x.fillText("شبكة أمة الإسلام · muslimummah.app", S / 2, H - 50);
+  if (total > 1) { x.fillStyle = "#94A3B8"; x.font = `400 24px ${F.tajawal}`; x.fillText(`${page} / ${total}`, S / 2, H - 150); }
+  x.fillStyle = "#94A3B8"; x.font = `400 26px ${F.tajawal}`; x.fillText("جميع الأوقات بتوقيت الكويت (GMT+3)", S / 2, H - 96);
+  x.fillStyle = "#1B3B2B"; x.font = `700 32px ${F.tajawal}`; x.fillText("شبكة أمة الإسلام · muslimummah.app", S / 2, H - 50);
 }
 async function shareScheduleImage(day, list) {
-  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch { /* ignore */ }
+  F = await loadCanvasFonts();
   const S = 1080, H = 1920, START = 376, MAXY = H - 170;
   const dateObj = scheduleDate(day, list);
   const m = document.createElement("canvas").getContext("2d");
