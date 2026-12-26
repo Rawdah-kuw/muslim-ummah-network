@@ -95,6 +95,8 @@ function parseTime(t) {
 }
 
 const RAWDAH_URL = "https://muslimummah.app/ar/rawdah";
+// Ends every shared Rawdah text; the link opens the Rawdah page itself.
+const RAWDAH_INVITE = `📍 لموقع الدرس أو رابط الزوم أو رقم الواتساب، ادخلوا الموقع:\n${RAWDAH_URL}`;
 
 // Normalize Arabic text so near-duplicates collapse (spaces, honorifics, digits, punctuation).
 const HONORIFICS = ["د", "ا", "الدكتور", "الدكتوره", "دكتور", "دكتوره", "الشيخ", "الشيخه",
@@ -135,8 +137,7 @@ function lessonText(l) {
     women ? "🌸 درس للنساء" : "👥 للجميع",
     "",
     "روضة — شبكة أمة الإسلام",
-    RAWDAH_URL,
-  ].filter(Boolean).join("\n");
+  ].filter(Boolean).join("\n") + `\n\n${RAWDAH_INVITE}`;
 }
 function scheduleText(day, list) {
   const lines = [`🌿 دروس ${day} — روضة`, ""];
@@ -144,7 +145,7 @@ function scheduleText(day, list) {
     const bits = [l.title, l.teacher, l.time].filter(Boolean);
     lines.push(`• ${bits.join(" — ")}`);
   }
-  lines.push("", "الأوقات بتوقيت الكويت (GMT+3)", `التفاصيل: ${RAWDAH_URL}`);
+  lines.push("", "الأوقات بتوقيت الكويت (GMT+3)", "", RAWDAH_INVITE);
   return lines.join("\n");
 }
 
@@ -379,7 +380,7 @@ async function shareScheduleImage(day, list) {
     if (blob) files.push(new File([blob], `rawdah-${day}-${p + 1}.png`, { type: "image/png" }));
   }
   if (!files.length) return;
-  const caption = `🌿 جدول دروس ${day} — روضة · شبكة أمة الإسلام\nجميع الأوقات بتوقيت الكويت\n${RAWDAH_URL}`;
+  const caption = `🌿 جدول دروس ${day} — روضة · شبكة أمة الإسلام\nجميع الأوقات بتوقيت الكويت\n\n${RAWDAH_INVITE}`;
   if (navigator.canShare && navigator.canShare({ files, text: caption })) {
     try { await navigator.share({ files, text: caption }); return; } catch { return; }
   }
