@@ -58,7 +58,9 @@ const passagesIndex = () => (index ||= corpus.map((c) => ({ c, t: ` ${normalize(
 const OPEN_BOOKS = BOOKS.filter((b) => BOOK_RIGHTS[b.id]?.open);
 const OPEN_FILES = new Set(OPEN_BOOKS.flatMap((b) => [b.fileAr, b.fileEn]).filter(Boolean).map((f) => f.split("/").pop().replace(/\.pdf$/i, "")));
 
-function findPassages(q, openOnly, limit = 6) {
+const isArabicBook = (book) => !book.endsWith("-en");
+
+function findPassages(q, openOnly, limit = 8) {
   const words = [...new Set(normalize(q).split(" "))]
     .filter((w) => w.length > 2 && !NORMALIZED_STOP.has(w))
     // Arabic words carry prefixes (ال، وال، بال…), so match them inside words;
@@ -69,9 +71,20 @@ function findPassages(q, openOnly, limit = 6) {
     const df = all.reduce((n, x) => n + (x.t.includes(w) ? 1 : 0), 0);
     return { w, idf: df ? Math.log(1 + all.length / df) : 0 };
   }).filter((x) => x.idf > 0);
+  // Between pages that match alike, prefer books in the language of the question,
+  // then the page that uses its words most.
+  const arabic = /[\u0600-\u06FF]/.test(q);
+  const score = (x) => {
+    let n = 0;
+    for (const k of weighted) {
+      const times = x.t.split(k.w).length - 1;
+      if (times) n += k.idf * (1 + 0.15 * Math.min(times - 1, 4));
+    }
+    return isArabicBook(x.c.book) === arabic ? n * 1.4 : n;
+  };
   return all
     .filter((x) => !openOnly || OPEN_FILES.has(x.c.book))
-    .map((x) => ({ c: x.c, s: weighted.reduce((n, k) => n + (x.t.includes(k.w) ? k.idf : 0), 0) }))
+    .map((x) => ({ c: x.c, s: score(x) }))
     .filter((x) => x.s > 0)
     .sort((a, b) => b.s - a.s)
     .slice(0, limit);
@@ -86,10 +99,11 @@ function asksForABook(q) {
 }
 
 // --- Gemini ---------------------------------------------------------------
-// gemini-2.0-flash was shut down 2026-06-01; gemini-2.5 is closed to new keys.
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-// Used when the main model is too slow or busy.
-const BACKUP_MODEL = "gemini-3.5-flash-lite";
+// The answer only restates the passages, so the light model comes first: it
+// replies in about two seconds and has a larger quota. The bigger one was too
+// slow here (over 16 s) and often over quota, so it is the backup.
+const MODEL = "gemini-3.5-flash-lite";
+const BACKUP_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 
 // Returns { text, why }: `why` is a short code when there is no text. The log holds
 // status codes only: never the question or the key.
@@ -156,11 +170,10 @@ export async function POST(req) {
   }
   const prompt = `${instruction}\n\n${bookQuestion ? (lang === "ar" ? "كتب المكتبة" : "Library books") : (lang === "ar" ? "المقاطع" : "Passages")}:\n${material}\n\n${lang === "ar" ? "السؤال" : "Question"}: ${q}`;
 
-  // The answer only restates the passages, so little thinking is needed: the
-  // default level took longer than the time allowed. Both tries fit maxDuration.
-  let reply = await askGemini(prompt, MODEL, 16_000, { thinkingConfig: { thinkingLevel: "low" } });
+  // Both tries fit maxDuration.
+  let reply = await askGemini(prompt, MODEL, 10_000);
   const firstWhy = reply.why;
-  if (!reply.text) reply = await askGemini(prompt, BACKUP_MODEL, 11_000);
+  if (!reply.text) reply = await askGemini(prompt, BACKUP_MODEL, 17_000, { thinkingConfig: { thinkingLevel: "low" } });
   const answer = reply.text;
 
   const sources = bookQuestion
