@@ -64,11 +64,11 @@ function DhikrCard({ d, i, total, lang, t }) {
       {d.prefix && (
         <p className="font-quran text-center text-slate-500 mb-1 text-lg">{d.prefix}</p>
       )}
-      <p dir="rtl" className="font-quran text-center text-pine-800 leading-loose text-2xl">
+      <p dir="rtl" className="font-quran text-center text-pine-800 leading-loose text-2xl whitespace-pre-line">
         {d.ar}
       </p>
       {!ar && d.en && (
-        <p dir="ltr" className="text-center text-slate-600 italic mt-3 leading-relaxed">
+        <p dir="ltr" className="text-center text-slate-600 italic mt-3 leading-relaxed whitespace-pre-line">
           {d.en}
         </p>
       )}
@@ -129,7 +129,7 @@ export default function Adhkar({ t, lang }) {
     return () => io.disconnect();
   }, [tab, items.length]);
 
-  // When switching morning/evening, jump back to the first dhikr.
+  // When switching lists, jump back to the first dhikr.
   const switchTab = (k) => {
     if (k === tab) return;
     setTab(k);
@@ -146,17 +146,17 @@ export default function Adhkar({ t, lang }) {
           : "👆 Tap to count · swipe or use the arrow for the next dhikr"}
       </p>
 
-      <div className="flex justify-center gap-2 mb-3">
-        {["morning", "evening"].map((k) => (
+      <div className="flex justify-center gap-1.5 sm:gap-2 mb-3">
+        {["morning", "evening", "afterPrayer", "sleep"].map((k) => (
           <button
             key={k}
             type="button"
             onClick={() => switchTab(k)}
-            className={`px-6 py-1.5 rounded-xl text-sm font-semibold transition-colors ${
+            className={`px-3 sm:px-6 py-1.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${
               tab === k ? "bg-sage-600 text-cream" : "bg-white border border-pearl-300 text-slate-500"
             }`}
           >
-            {k === "morning" ? t.adhkarMorning : t.adhkarEvening}
+            {t.adhkarTabs[k]}
           </button>
         ))}
       </div>

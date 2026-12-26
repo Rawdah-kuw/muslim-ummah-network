@@ -40,7 +40,7 @@ const T = {
         "الترجمة بيان لمعاني القرآن بحسب فهم المترجم، وليست بديلًا عن النص العربي.",
       ] },
       { h: "الأحاديث والأذكار", items: [
-        "أذكار الصباح والمساء من «حصن المسلم»، ويظهر المصدر تحت كل ذكر.",
+        "أذكار الصباح والمساء وبعد الصلاة والنوم من «حصن المسلم»، ويظهر المصدر تحت كل ذكر.",
         "يظهر مصدر الحديث تحته، مثل البخاري ومسلم وأبي داود والترمذي. ونذكر درجة الحديث حيث وثّقناها.",
         <>أحاديث ورد اليوم المضافة في ديسمبر 2026 وترجمتها الإنجليزية من <a href="https://hadeethenc.com">موسوعة HadeethEnc</a> (العربية 1.9.0 والإنجليزية 1.25.0). نعرض نص الحديث نفسه دون مقدمة الراوي.</>,
         "بعض الأحاديث خارج الصحيحين لا تظهر درجتها بعد، ونعمل على استكمالها.",
@@ -83,7 +83,7 @@ const T = {
         "A translation conveys the meanings as the translator understood them. It does not replace the Arabic text.",
       ] },
       { h: "Hadith and adhkar", items: [
-        "The morning and evening adhkar come from Hisn al-Muslim, and each one shows its source.",
+        "The morning, evening, after-prayer and sleep adhkar come from Hisn al-Muslim, and each one shows its source.",
         "Each hadith shows its source, such as al-Bukhari, Muslim, Abu Dawud or at-Tirmidhi. We show its grade where we have documented it.",
         <>The hadith added to Today's Reminder in December 2026, and their English translation, come from <a href="https://hadeethenc.com">HadeethEnc</a> (Arabic 1.9.0, English 1.25.0). We show the saying itself without the narrator's introduction.</>,
         "Some hadith from outside al-Bukhari and Muslim do not show a grade yet. We are working on adding them.",

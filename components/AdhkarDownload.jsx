@@ -46,7 +46,7 @@ export default function AdhkarDownload({ d, lang, t }) {
       const maxW = S - 300;
       const wrap = (str, size, fam, weight) => {
         ctx.font = `${weight} ${size}px ${fam}`;
-        const words = String(str || "").split(" ");
+        const words = String(str || "").split(/[ \n]+/);
         const lines = [];
         let line = "";
         for (const w of words) {
@@ -87,14 +87,14 @@ export default function AdhkarDownload({ d, lang, t }) {
       let full = measure(), guard = 0;
       while (full > BAND && arSize > 20 && guard++ < 48) {
         arSize -= 2;
-        enSize = Math.max(20, enSize - 1);
+        enSize = Math.max(16, enSize - 1);
         preSize = Math.max(20, preSize - 1);
         full = measure();
       }
 
       let y = BAND_TOP + Math.max(0, (BAND - full) / 2);
       if (prefix) {
-        ctx.direction = "rtl";
+        ctx.direction = prefix === d.prefix ? "rtl" : "ltr";
         ctx.fillStyle = "#4F7263";
         ctx.font = `600 ${preSize}px ${AMIRI}`;
         for (const l of preLines) { y += preSize * PRE_LH; ctx.fillText(l, S / 2, y - preSize * 0.35); }

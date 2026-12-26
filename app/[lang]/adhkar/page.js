@@ -11,10 +11,10 @@ export const dynamicParams = false;
 
 export function generateMetadata({ params }) {
   const lang = LANGS.includes(params.lang) ? params.lang : "ar";
-  const title = lang === "ar" ? "أذكار الصباح والمساء" : "Morning & Evening Adhkar";
+  const title = lang === "ar" ? "أذكار الصباح والمساء وبعد الصلاة والنوم" : "Morning, Evening, After-Prayer & Sleep Adhkar";
   const description = lang === "ar"
-    ? "أذكار الصباح والمساء من حصن المسلم، مع تحميل كل ذكر كصورة."
-    : "Morning & evening adhkar from Hisnul Muslim, each downloadable as an image.";
+    ? "أذكار الصباح والمساء وبعد الصلاة والنوم من حصن المسلم، مع تحميل كل ذكر كصورة."
+    : "Morning, evening, after-prayer and sleep adhkar from Hisnul Muslim, each downloadable as an image.";
   return { title, description, openGraph: { title, description, type: "website" } };
 }
 
