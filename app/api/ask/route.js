@@ -88,16 +88,18 @@ function asksForABook(q) {
 // --- Gemini ---------------------------------------------------------------
 // gemini-2.0-flash was shut down 2026-06-01; gemini-2.5 is closed to new keys.
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+// Used when the main model is too slow or busy.
+const BACKUP_MODEL = "gemini-3.5-flash-lite";
 
-// Returns the answer text, or "" after logging why there is none. The log holds
+// Returns { text, why }: `why` is a short code when there is no text. The log holds
 // status codes only: never the question or the key.
-async function askGemini(prompt) {
+async function askGemini(prompt, model, ms, generationConfig) {
   try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_KEY },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-      signal: AbortSignal.timeout(12_000),
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], ...(generationConfig && { generationConfig }) }),
+      signal: AbortSignal.timeout(ms),
     });
     const data = await r.json().catch(() => null);
     const cand = data?.candidates?.[0];
@@ -105,14 +107,14 @@ async function askGemini(prompt) {
     const text = (cand?.content?.parts || []).filter((p) => !p.thought && p.text).map((p) => p.text).join("").trim();
     if (!text) {
       console.error("[ask] no answer", {
-        model: MODEL, http: r.status, error: data?.error?.status,
+        model, http: r.status, error: data?.error?.status,
         finish: cand?.finishReason, blocked: data?.promptFeedback?.blockReason,
       });
     }
-    return text;
+    return { text, why: text ? "" : `http-${r.status}` };
   } catch (e) {
-    console.error("[ask] request failed", { model: MODEL, error: e?.name });
-    return "";
+    console.error("[ask] request failed", { model, error: e?.name });
+    return { text: "", why: e?.name === "TimeoutError" ? "timeout" : "network" };
   }
 }
 
@@ -154,8 +156,12 @@ export async function POST(req) {
   }
   const prompt = `${instruction}\n\n${bookQuestion ? (lang === "ar" ? "كتب المكتبة" : "Library books") : (lang === "ar" ? "المقاطع" : "Passages")}:\n${material}\n\n${lang === "ar" ? "السؤال" : "Question"}: ${q}`;
 
-  // One retry smooths over a busy model or a slow reply.
-  const answer = (await askGemini(prompt)) || (await askGemini(prompt));
+  // The answer only restates the passages, so little thinking is needed: the
+  // default level took longer than the time allowed. Both tries fit maxDuration.
+  let reply = await askGemini(prompt, MODEL, 16_000, { thinkingConfig: { thinkingLevel: "low" } });
+  const firstWhy = reply.why;
+  if (!reply.text) reply = await askGemini(prompt, BACKUP_MODEL, 11_000);
+  const answer = reply.text;
 
   const sources = bookQuestion
     ? books.filter((b) => answer.includes(b.title[lang])).map((b) => ({ title: b.title[lang], page: null, slug: bookSlug(b) }))
@@ -164,5 +170,5 @@ export async function POST(req) {
         .map((x) => ({ title: titleOf(x.c.book, lang), page: x.c.page, slug: x.c.book }));
 
   // `unavailable` lets the page say so, instead of showing an empty answer box.
-  return Response.json({ answer, sources, ...(answer ? {} : { unavailable: true }) });
+  return Response.json({ answer, sources, ...(answer ? {} : { unavailable: true, why: [firstWhy, reply.why] }) });
 }
