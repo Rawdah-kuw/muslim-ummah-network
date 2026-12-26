@@ -88,6 +88,16 @@ function DhikrCard({ d, i, total, lang, t }) {
   );
 }
 
+// Drawn, not typed: browsers mirror the ‹ › characters on Arabic pages, which
+// made the arrows point the wrong way.
+function Chevron({ right }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={right ? "M9 5l7 7-7 7" : "M15 5l-7 7 7 7"} />
+    </svg>
+  );
+}
+
 export default function Adhkar({ t, lang }) {
   const [tab, setTab] = useState("morning");
   const [cur, setCur] = useState(0);
@@ -142,7 +152,7 @@ export default function Adhkar({ t, lang }) {
       <h1 className="text-xl font-bold text-pine-800 mb-0.5 text-center">{t.adhkarTitle}</h1>
       <p className="text-xs text-sage-600 mb-2.5 text-center">
         {ar
-          ? "👆 اضغط الذكر للعدّ · اسحب للجنب أو استخدم السهم «‹» للذكر التالي"
+          ? "👆 اضغط الذكر للعدّ · اسحب للجنب أو استخدم السهم للذكر التالي"
           : "👆 Tap to count · swipe or use the arrow for the next dhikr"}
       </p>
 
@@ -193,7 +203,7 @@ export default function Adhkar({ t, lang }) {
           style={{ top: "50%", transform: "translateY(-50%)", [ar ? "right" : "left"]: 2 }}
           className="absolute z-10 w-12 h-12 rounded-full border border-pearl-300 bg-white/95 text-2xl font-bold text-sage-700 flex items-center justify-center shadow-lg backdrop-blur-sm disabled:opacity-0 disabled:pointer-events-none active:scale-95 transition"
         >
-          {ar ? "›" : "‹"}
+          <Chevron right={ar} />
         </button>
 
         {/* Next — large floating arrow on the reading-forward side, nudges on load. */}
@@ -205,7 +215,7 @@ export default function Adhkar({ t, lang }) {
           style={{ top: "50%", transform: "translateY(-50%)", [ar ? "left" : "right"]: 2, ["--nd"]: ar ? "-7px" : "7px" }}
           className="adhkar-next absolute z-10 w-12 h-12 rounded-full bg-sage-600 text-2xl font-bold text-cream flex items-center justify-center shadow-lg disabled:opacity-0 disabled:pointer-events-none active:scale-95 transition"
         >
-          {ar ? "‹" : "›"}
+          <Chevron right={!ar} />
         </button>
       </div>
 
