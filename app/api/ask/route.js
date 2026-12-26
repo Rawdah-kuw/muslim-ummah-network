@@ -168,16 +168,17 @@ export async function POST(req) {
       : "Answer ONLY from the following passages taken from approved Islamic books. If the answer is not in them, say clearly: \"I could not find an answer in the approved books; please consult scholars.\" Cite the book name and page for each point. Do not invent or issue your own ruling.";
     material = top.map((x, i) => `[${i + 1}] (${titleOf(x.c.book, lang)} — ${lang === "ar" ? "ص" : "p."} ${x.c.page})\n${x.c.text}`).join("\n\n");
   }
-  // The app and the site show the answer as plain text.
   instruction += lang === "ar"
-    ? " اكتب نصًّا عاديًّا بلا علامات تنسيق مثل النجوم."
-    : " Write plain text with no Markdown symbols such as asterisks.";
+    ? " وإذا ذكرت آية أو حديثًا فانقله كما ورد في المقطع حرفيًّا بتشكيله وأقواسه، ولا تكتبه من حفظك."
+    : " When you quote a verse or a hadith, copy it exactly as it appears in the passage, never from memory.";
   const prompt = `${instruction}\n\n${bookQuestion ? (lang === "ar" ? "كتب المكتبة" : "Library books") : (lang === "ar" ? "المقاطع" : "Passages")}:\n${material}\n\n${lang === "ar" ? "السؤال" : "Question"}: ${q}`;
 
   // Both tries fit maxDuration.
   let reply = await askGemini(prompt, MODEL, 10_000);
   const firstWhy = reply.why;
   if (!reply.text) reply = await askGemini(prompt, BACKUP_MODEL, 17_000, { thinkingConfig: { thinkingLevel: "low" } });
+  // The app and the site show plain text, so drop the Markdown marks here. (Asking
+  // the model for plain text made it strip the vowel marks from verses too.)
   const answer = reply.text.replace(/\*\*|__/g, "").replace(/^(\s*)\* +/gm, "$1- ").replace(/\*(?=\S)([^*\n]+)\*/g, "$1");
 
   const sources = bookQuestion
