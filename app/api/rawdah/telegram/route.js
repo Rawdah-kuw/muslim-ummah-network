@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { decodeQrUrl, applyQrToLesson } from "@/lib/qr";
+import { TIME_RULE, checkLessonTimes } from "@/lib/lessonTime";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -258,7 +259,7 @@ export async function POST(req) {
 
   // Build the content for Claude (photo caption or plain text).
   const caption = (msg.caption || msg.text || "").trim();
-  const promptText = PROMPT +
+  const promptText = PROMPT + TIME_RULE +
     `\n\nتاريخ اليوم: ${todayKwIso()} (توقيت الكويت). احسبي كل التواريخ بناءً عليه.`;
   let content = null;
   let img = null;
@@ -287,6 +288,7 @@ export async function POST(req) {
     if (qr) { console.log("RAWDAH_TG qr", qr); result.lessons.forEach((l) => applyQrToLesson(l, qr)); }
   }
   const client = createClient(SUPA_URL, SERVICE, { auth: { persistSession: false } });
+  const times = checkLessonTimes(result.lessons);
   const { inserted, updated, dup, noDay, noTitle, recurring } = await insertLessons(client, result.lessons);
   console.log("RAWDAH_TG insert", inserted, updated, dup, noDay, noTitle, recurring);
   const parts = [];
@@ -294,6 +296,8 @@ export async function POST(req) {
   if (updated) parts.push(`🔗 أُكمل ${updated} درس`);
   if (dup) parts.push(`↩️ ${dup} موجود مسبقاً (يظهر في قائمة يومه)`);
   if (noDay) parts.push(`⚠️ ${noDay} بلا يوم محدّد في الملصق — اذكري اليوم أو أضيفيه من اللوحة`);
+  if (times.fixed) parts.push(`🕙 صُحّح وقت ${times.fixed} درس إلى العاشرة صباحًا، راجعيه مع الملصق`);
+  if (times.unsure) parts.push(`⚠️ ${times.unsure} درس وقته غير واضح، بقي مسودة حتى تكتبي الوقت`);
   if (noTitle) parts.push(`⚠️ ${noTitle} بلا عنوان واضح`);
   await reply(chatId, parts.join("\n") || "لم يُضف شيء جديد.");
   return Response.json({ ok: true, inserted, updated, dup, noDay, noTitle });

@@ -1,4 +1,5 @@
 import { decodeQrUrl, applyQrToLesson } from "@/lib/qr";
+import { TIME_RULE, checkLessonTimes } from "@/lib/lessonTime";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -76,7 +77,7 @@ export async function POST(req) {
           role: "user",
           content: [
             { type: "image", source: { type: "base64", media_type: image.mediaType || "image/jpeg", data: image.data } },
-            { type: "text", text: PROMPT + `\n\nتاريخ اليوم: ${new Date(Date.now() + 3 * 3600 * 1000).toISOString().split("T")[0]} (توقيت الكويت). احسبي كل التواريخ بناءً عليه.` },
+            { type: "text", text: PROMPT + TIME_RULE + `\n\nتاريخ اليوم: ${new Date(Date.now() + 3 * 3600 * 1000).toISOString().split("T")[0]} (توقيت الكويت). احسبي كل التواريخ بناءً عليه.` },
           ],
         }],
       }),
@@ -100,7 +101,8 @@ export async function POST(req) {
     // Decode a QR code in the poster (often the Zoom link) → fill missing links.
     const qr = await decodeQrUrl(Buffer.from(image.data, "base64"));
     if (qr && Array.isArray(extracted.lessons)) extracted.lessons.forEach((l) => applyQrToLesson(l, qr));
-    return Response.json({ success: true, data: extracted });
+    const times = checkLessonTimes(extracted.lessons);
+    return Response.json({ success: true, data: extracted, times });
   } catch (e) {
     return Response.json({ error: e.message || "error" }, { status: 500 });
   }

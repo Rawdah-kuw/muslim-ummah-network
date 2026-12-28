@@ -136,7 +136,7 @@ export default function RawdahAdmin() {
     e.target.value = "";
     if (!files.length) return;
     setBusy(true); setMsg(`جارٍ تحليل ${files.length} ملصق…`);
-    let inserted = 0, skipped = 0, updated = 0;
+    let inserted = 0, skipped = 0, updated = 0, fixed = 0, unsure = 0;
     const errors = [];
     for (const f of files) {
       try {
@@ -145,6 +145,7 @@ export default function RawdahAdmin() {
         const d = await r.json();
         if (d.error) { errors.push(d.error); continue; }
         if (d.data?.error) { errors.push(d.data.error); continue; }
+        fixed += d.times?.fixed || 0; unsure += d.times?.unsure || 0;
         const arr = (d.data?.lessons || []).map((l) => ({ ...l, is_published: isComplete(l) }));
         if (!arr.length) { errors.push(`${f.name}: لم يُستخرج درس`); continue; }
         const res = await fetch("/api/rawdah/lessons", { method: "POST", headers, body: JSON.stringify({ lessons: arr }) }).then((x) => x.json());
@@ -158,6 +159,8 @@ export default function RawdahAdmin() {
     if (inserted) parts.push(`أُضيف ${inserted} ✓`);
     if (updated) parts.push(`حُدّث موضوع ${updated} مجلس`);
     if (skipped) parts.push(`تُجوهل ${skipped} مكرّر`);
+    if (fixed) parts.push(`🕙 صُحّح وقت ${fixed} درس إلى العاشرة صباحًا، راجعيه مع الملصق`);
+    if (unsure) parts.push(`⚠️ ${unsure} درس وقته غير واضح، بقي مسودة حتى تكتبي الوقت`);
     if (errors.length) parts.push(`تنبيه: ${errors.join(" · ")}`);
     setMsg(parts.join(" — ") || "لم يُستخرج أي درس");
   }
