@@ -220,8 +220,8 @@ async function shareLessonImage(l) {
   if (l.time) { x.fillText(`${l.time} · بتوقيت الكويت`, S / 2, ty); ty += 62; }
   const loc = [l.area, l.location].filter(Boolean).join(" · ");
   if (loc) { x.font = `500 36px ${F.tajawal}`; x.fillStyle = "#475569"; ty = drawWrapped(x, loc, S / 2, ty, S - 300, 52); ty += 8; }
-  const contact = [l.instagram ? `@${l.instagram}` : "", l.phone ? String(l.phone) : ""].filter(Boolean).join("  ·  ");
-  if (contact) { x.fillStyle = "#8792a3"; x.font = `400 32px ${F.tajawal}`; x.fillText(fit(x, contact, S - 300), S / 2, ty); }
+  const contact = [l.instagram ? `@${String(l.instagram).replace(/^@/, "")}` : "", l.phone ? String(l.phone) : ""].filter(Boolean).join("  ·  ");
+  if (contact) { x.fillStyle = "#8792a3"; x.font = `400 32px ${F.tajawal}`; x.direction = "ltr"; x.fillText(fit(x, contact, S - 300), S / 2, ty); x.direction = "rtl"; }
 
   x.fillStyle = "#1B3B2B"; x.font = `700 42px ${F.tajawal}`; x.fillText("شبكة أمة الإسلام", S / 2, S - 152);
   x.fillStyle = "#94A3B8"; x.font = `400 28px ${F.tajawal}`; x.fillText("muslimummah.app", S / 2, S - 108);
@@ -309,8 +309,8 @@ function drawScheduleRow(x, l, top, S) {
   const info = [l.time, l.area, l.location].filter(Boolean).join("  ·  ");
   const infoLines = info ? wrapLines(x, info, leftMaxW).slice(0, 2) : [];
   for (const ln of infoLines) { x.fillText(ln, xL, ly); ly += 30; }
-  const contact = [l.instagram ? `@${l.instagram}` : "", l.phone ? String(l.phone) : ""].filter(Boolean).join(" · ");
-  if (contact) { x.fillStyle = "#94a3b8"; x.font = `400 23px ${F.tajawal}`; x.fillText(fit(x, contact, leftMaxW), xL, ly); }
+  const contact = [l.instagram ? `@${String(l.instagram).replace(/^@/, "")}` : "", l.phone ? String(l.phone) : ""].filter(Boolean).join(" · ");
+  if (contact) { x.fillStyle = "#94a3b8"; x.font = `400 23px ${F.tajawal}`; x.direction = "ltr"; x.fillText(fit(x, contact, leftMaxW), xL, ly); x.direction = "rtl"; } // ltr keeps the @ in front of the name
   // RIGHT column: title (up to 2 lines) + teacher
   x.textAlign = "right";
   x.fillStyle = "#1B3B2B"; x.font = `700 34px ${F.amiri}`;
