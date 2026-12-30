@@ -91,6 +91,11 @@ export default function AdhkarDownload({ d, lang, t }) {
         preSize = Math.max(20, preSize - 1);
         full = measure();
       }
+      // Still too long at the smallest size: leave the note out, never the text.
+      if (full > BAND && noteLines.length) {
+        full -= GAP_NOTE + noteLines.length * NOTE_LH;
+        noteLines = [];
+      }
 
       let y = BAND_TOP + Math.max(0, (BAND - full) / 2);
       if (prefix) {
