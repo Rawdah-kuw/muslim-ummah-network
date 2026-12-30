@@ -10,7 +10,9 @@ import { shareCanvas } from "@/lib/shareCanvas";
 export default function WirdDownload({ item, lang, t }) {
   const [busy, setBusy] = useState(false);
 
-  const handle = async () => {
+  const handle = async (e) => {
+    // The mushaf font is set on the wird section, not on the body.
+    const HAFS = getComputedStyle(e.currentTarget).getPropertyValue("--font-hafs").trim();
     setBusy(true);
     try {
       // next/font renames the families, so read the real names from the CSS variables.
@@ -31,6 +33,9 @@ export default function WirdDownload({ item, lang, t }) {
         ]).catch(() => {});
         await document.fonts.ready;
       }
+      // Verses use the mushaf text, but only once its font is really there.
+      const mushaf = lang === "ar" && item.q && HAFS && document.fonts &&
+        (await document.fonts.load(`400 40px ${HAFS}`, item.q).then((f) => f.length > 0, () => false));
       const S = 1080;
       const canvas = document.createElement("canvas");
       canvas.width = S;
@@ -54,9 +59,9 @@ export default function WirdDownload({ item, lang, t }) {
       // One language per image, like the app: the Arabic original on the Arabic
       // site, the meaning on the English site.
       const maxW = S - 220;
-      const body = rtl ? item.ar : item.en;
-      const family = rtl ? AMIRI : INTER;
-      const weight = rtl ? 700 : 500;
+      const body = mushaf ? item.q : rtl ? item.ar : item.en;
+      const family = mushaf ? `${HAFS}, ${AMIRI}` : rtl ? AMIRI : INTER;
+      const weight = mushaf ? 400 : rtl ? 700 : 500;
       const lineH = rtl ? 2 : 1.5;
       const wrap = (str, size, fam) => {
         ctx.font = `${weight} ${size}px ${fam}`;
@@ -105,7 +110,7 @@ export default function WirdDownload({ item, lang, t }) {
       );
       ctx.fillText("muslimummah.app", S / 2, 1002);
 
-      const caption = `${body}\n${item.source[lang] || item.source.ar || ""}\n\n${t.shareText}\nwww.muslimummah.app`;
+      const caption = `${rtl ? item.ar : item.en}\n${item.source[lang] || item.source.ar || ""}\n\n${t.shareText}\nwww.muslimummah.app`;
       await shareCanvas(canvas, "muslim-ummah-wird.png", caption);
     } finally {
       setBusy(false);

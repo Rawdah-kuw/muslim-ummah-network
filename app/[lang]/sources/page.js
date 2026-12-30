@@ -32,6 +32,7 @@ const T = {
       { h: "القرآن الكريم", items: [
         <>المصحف المعروض هو مصحف المدينة النبوية، طبعة 1441هـ، برواية حفص عن عاصم، من النسخة الرقمية التي أصدرها <a href={MUSHAF_URL}>مجمع الملك فهد لطباعة المصحف الشريف</a>. الموقع غير تابع للمجمع.</>,
         "تُعرض كل صفحة كاملة كما أصدرها المجمع، دون إعادة كتابة نصّها.",
+        "آيات ورد اليوم بنص مصحف المدينة الرقمي وخطه (حفص، الإصدار 3.0) من المجمع، دون تعديل في الخط.",
         "تحققنا آليًا من مطابقة الملف لبصمته المنشورة في موقع المجمع، ومن وجود الصفحات الـ604 وترتيبها، ومن عدد علامات الآيات (6236).",
       ] },
       { h: "ترجمة معاني القرآن", items: [
@@ -40,7 +41,7 @@ const T = {
         "الترجمة بيان لمعاني القرآن بحسب فهم المترجم، وليست بديلًا عن النص العربي.",
       ] },
       { h: "الأحاديث والأذكار", items: [
-        "أذكار الصباح والمساء وبعد الصلاة والنوم من «حصن المسلم»، ويظهر المصدر تحت كل ذكر.",
+        "أذكار الصباح والمساء وبعد الصلاة والنوم من «حصن المسلم»، مع إضافات قليلة من كتب السنة، ويظهر المصدر تحت كل ذكر.",
         "يظهر مصدر الحديث تحته، مثل البخاري ومسلم وأبي داود والترمذي. ونذكر درجة الحديث حيث وثّقناها.",
         <>أحاديث ورد اليوم المضافة في ديسمبر 2026 وترجمتها الإنجليزية من <a href="https://hadeethenc.com">موسوعة HadeethEnc</a> (العربية 1.9.0 والإنجليزية 1.25.0). نعرض نص الحديث نفسه دون مقدمة الراوي.</>,
         "بعض الأحاديث خارج الصحيحين لا تظهر درجتها بعد، ونعمل على استكمالها.",
@@ -75,6 +76,7 @@ const T = {
       { h: "The Quran", items: [
         <>The mushaf shown here is the Madinah Mushaf, 1441 AH edition, Hafs from Asim, from the digital edition issued by the <a href={MUSHAF_URL}>King Fahd Glorious Qur&apos;an Printing Complex</a>. This site is not affiliated with the Complex.</>,
         "Every page is shown whole, as the Complex issued it. Its text has not been retyped.",
+        "Verses in Today's Reminder use the Complex's digital mushaf text and font (Hafs, version 3.0). The font is unmodified.",
         "Automated checks confirmed that the file matches the fingerprint published by the Complex, that all 604 pages are present and in order, and that the ayah markers total 6,236.",
       ] },
       { h: "Translation of the meanings", items: [
@@ -83,7 +85,7 @@ const T = {
         "A translation conveys the meanings as the translator understood them. It does not replace the Arabic text.",
       ] },
       { h: "Hadith and adhkar", items: [
-        "The morning, evening, after-prayer and sleep adhkar come from Hisn al-Muslim, and each one shows its source.",
+        "The morning, evening, after-prayer and sleep adhkar come from Hisn al-Muslim, with a few additions from the hadith collections, and each one shows its source.",
         "Each hadith shows its source, such as al-Bukhari, Muslim, Abu Dawud or at-Tirmidhi. We show its grade where we have documented it.",
         <>The hadith added to Today's Reminder in December 2026, and their English translation, come from <a href="https://hadeethenc.com">HadeethEnc</a> (Arabic 1.9.0, English 1.25.0). We show the saying itself without the narrator's introduction.</>,
         "Some hadith from outside al-Bukhari and Muslim do not show a grade yet. We are working on adding them.",
