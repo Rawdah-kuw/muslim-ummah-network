@@ -120,7 +120,9 @@ export default function AdhkarDownload({ d, lang, t }) {
       if (src) {
         y += GAP_SRC;
         ctx.fillStyle = "#4F7263";
-        ctx.font = `600 27px ${TAJAWAL}`;
+        let srcSize = 27; // one line, so a long source shrinks to stay inside the frame
+        do ctx.font = `600 ${srcSize}px ${TAJAWAL}`;
+        while (ctx.measureText(src).width > maxW && --srcSize > 15);
         ctx.fillText(src, S / 2, y - 16);
       }
       if (noteLines.length) {
