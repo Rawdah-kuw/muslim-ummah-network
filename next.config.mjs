@@ -33,6 +33,7 @@ const nextConfig = {
   poweredByHeader: false,
   async redirects() {
     const PLAY = "https://play.google.com/store/apps/details?id=app.muslimummah.twa";
+    const APPLE = "https://apps.apple.com/app/id6797816912";
     const WEB = "https://muslimummah.app/ar";
     return [
       { source: "/", destination: "/ar", permanent: false },
@@ -47,7 +48,7 @@ const nextConfig = {
       {
         source: "/app",
         has: [{ type: "header", key: "user-agent", value: ".*(iPhone|iPad|iPod).*" }],
-        destination: WEB,
+        destination: APPLE,
         permanent: false,
       },
       // Desktop / anything else → the website.
