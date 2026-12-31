@@ -1,14 +1,16 @@
 import { createClient } from "@supabase/supabase-js";
 import { decodeQrUrl, applyQrToLesson } from "@/lib/qr";
 import { TIME_RULE, checkLessonTimes } from "@/lib/lessonTime";
+import { NAME_RULE, namesToCheck } from "@/lib/teacherNames";
+import { readPoster } from "@/lib/posterReader";
+import { waitUntil } from "@vercel/functions";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const SUPA_URL = process.env.SUPABASE_URL || "https://buvsgjiqtaftyexjvyzw.supabase.co";
 const SERVICE = process.env.SUPABASE_SERVICE_KEY;
 const TG = process.env.TELEGRAM_BOT_TOKEN;
-const MODEL = "claude-sonnet-4-6";
 const DAYS_AR = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 
 const PROMPT = `أنتِ خبيرة متخصصة في تحليل بوسترات الدروس الدينية في الكويت. استخرجي معلومات الدروس بدقة عالية.
@@ -143,25 +145,16 @@ async function downloadPhoto(fileId) {
   if (!path) return null;
   const bin = await fetch(`https://api.telegram.org/file/bot${TG}/${path}`);
   const buf = Buffer.from(await bin.arrayBuffer());
-  return { data: buf.toString("base64"), mediaType: path.endsWith(".png") ? "image/png" : "image/jpeg" };
+  return { data: buf.toString("base64"), mediaType: /\.png$/i.test(path) ? "image/png" : /\.webp$/i.test(path) ? "image/webp" : "image/jpeg" };
 }
 
 async function callClaude(content) {
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({ model: MODEL, max_tokens: 3000, messages: [{ role: "user", content }] }),
-  });
-  const data = await r.json();
-  if (!r.ok) return { error: "claude-failed" };
-  const text = data?.content?.[0]?.text || "";
-  try {
-    const parsed = JSON.parse(text.replace(/```json|```/g, "").trim());
-    if (parsed.error) return { error: parsed.error };
-    if (Array.isArray(parsed.lessons)) return { lessons: parsed.lessons };
-    if (parsed.title) return { lessons: [parsed] };
-    return { error: "no-lessons" };
-  } catch { return { error: "parse-failed" }; }
+  const parsed = await readPoster(content);
+  if (!parsed) return { error: "claude-failed" };
+  if (parsed.error) return { error: parsed.error };
+  if (Array.isArray(parsed.lessons)) return { lessons: parsed.lessons };
+  if (parsed.title) return { lessons: [parsed] };
+  return { error: "no-lessons" };
 }
 
 // Fields that a follow-up post can COMPLETE on an existing lesson (a poster image
@@ -257,14 +250,30 @@ export async function POST(req) {
     return Response.json({ ok: true });
   }
 
+  // Reading a poster can take over a minute. Answer Telegram now, or it sends
+  // the same post again and the class is added twice.
+  waitUntil(handlePost(msg, chatId).catch(async (e) => {
+    console.log("RAWDAH_TG error", e.message);
+    await reply(chatId, "تعذّر تحليل المنشور، حاولي مرة أخرى.");
+  }));
+  return Response.json({ ok: true });
+}
+
+async function handlePost(msg, chatId) {
   // Build the content for Claude (photo caption or plain text).
   const caption = (msg.caption || msg.text || "").trim();
-  const promptText = PROMPT + TIME_RULE +
+  const promptText = PROMPT + TIME_RULE + NAME_RULE +
     `\n\nتاريخ اليوم: ${todayKwIso()} (توقيت الكويت). احسبي كل التواريخ بناءً عليه.`;
   let content = null;
   let img = null;
-  if (msg.photo && msg.photo.length) {
-    img = await downloadPhoto(msg.photo[msg.photo.length - 1].file_id);
+  // A poster sent as a file keeps its full size; Telegram shrinks a photo to 1280px.
+  const file = msg.document && /^image\/(jpeg|png|webp)$/.test(msg.document.mime_type || "") ? msg.document : null;
+  if (file && file.file_size > 3.7e6) {
+    await reply(chatId, "الصورة كبيرة، أرسليها كصورة عادية بدل ملف.");
+    return;
+  }
+  if (file || (msg.photo && msg.photo.length)) {
+    img = await downloadPhoto(file ? file.file_id : msg.photo[msg.photo.length - 1].file_id);
     console.log("RAWDAH_TG photo-download", !!img);
     if (img) {
       content = [{ type: "image", source: { type: "base64", media_type: img.mediaType, data: img.data } },
@@ -273,13 +282,13 @@ export async function POST(req) {
   } else if (caption) {
     content = [{ type: "text", text: promptText + `\n\nالنص التالي من منشور تلغرام:\n${caption}` }];
   }
-  if (!content) { console.log("RAWDAH_TG no-content"); return Response.json({ ok: true }); }
+  if (!content) { console.log("RAWDAH_TG no-content"); return; }
 
   const result = await callClaude(content);
   console.log("RAWDAH_TG analyze", JSON.stringify(result).slice(0, 400));
   if (result.error) {
     await reply(chatId, result.error === "ليس بوستر درس" ? "لم أتعرّف على درس في هذا المنشور." : "تعذّر تحليل المنشور، حاولي مرة أخرى.");
-    return Response.json({ ok: true });
+    return;
   }
   // A poster's QR code often holds the Zoom link the text doesn't spell out —
   // decode it from the image and fill any lesson that's missing its join link.
@@ -289,6 +298,7 @@ export async function POST(req) {
   }
   const client = createClient(SUPA_URL, SERVICE, { auth: { persistSession: false } });
   const times = checkLessonTimes(result.lessons);
+  const names = namesToCheck(result.lessons);
   const { inserted, updated, dup, noDay, noTitle, recurring } = await insertLessons(client, result.lessons);
   console.log("RAWDAH_TG insert", inserted, updated, dup, noDay, noTitle, recurring);
   const parts = [];
@@ -298,7 +308,7 @@ export async function POST(req) {
   if (noDay) parts.push(`⚠️ ${noDay} بلا يوم محدّد في الملصق — اذكري اليوم أو أضيفيه من اللوحة`);
   if (times.fixed) parts.push(`🕙 صُحّح وقت ${times.fixed} درس إلى العاشرة صباحًا، راجعيه مع الملصق`);
   if (times.unsure) parts.push(`⚠️ ${times.unsure} درس وقته غير واضح، بقي مسودة حتى تكتبي الوقت`);
+  if (names.length) parts.push(`⚠️ راجعي الاسم مع الملصق: ${names.join("، ")}`);
   if (noTitle) parts.push(`⚠️ ${noTitle} بلا عنوان واضح`);
   await reply(chatId, parts.join("\n") || "لم يُضف شيء جديد.");
-  return Response.json({ ok: true, inserted, updated, dup, noDay, noTitle });
 }

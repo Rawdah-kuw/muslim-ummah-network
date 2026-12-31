@@ -1,10 +1,10 @@
 import { decodeQrUrl, applyQrToLesson } from "@/lib/qr";
 import { TIME_RULE, checkLessonTimes } from "@/lib/lessonTime";
+import { NAME_RULE, namesToCheck } from "@/lib/teacherNames";
+import { readPoster } from "@/lib/posterReader";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
-
-const MODEL = "claude-sonnet-4-6"; // vision model for poster analysis
+export const maxDuration = 300;
 
 const PROMPT = `أنتِ خبيرة متخصصة في تحليل بوسترات الدروس الدينية في الكويت. استخرجي معلومات الدروس بدقة عالية.
 
@@ -63,36 +63,11 @@ export async function POST(req) {
   }
 
   try {
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": process.env.ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 3000,
-        messages: [{
-          role: "user",
-          content: [
-            { type: "image", source: { type: "base64", media_type: image.mediaType || "image/jpeg", data: image.data } },
-            { type: "text", text: PROMPT + TIME_RULE + `\n\nتاريخ اليوم: ${new Date(Date.now() + 3 * 3600 * 1000).toISOString().split("T")[0]} (توقيت الكويت). احسبي كل التواريخ بناءً عليه.` },
-          ],
-        }],
-      }),
-    });
-    const data = await r.json();
-    if (!r.ok) {
-      return Response.json({ error: "فشل التحليل", details: data }, { status: 500 });
-    }
-    const text = data?.content?.[0]?.text || "";
-    let extracted;
-    try {
-      extracted = JSON.parse(text.replace(/```json|```/g, "").trim());
-    } catch {
-      return Response.json({ error: "فشل قراءة البيانات", rawText: text }, { status: 500 });
-    }
+    let extracted = await readPoster([
+      { type: "image", source: { type: "base64", media_type: image.mediaType || "image/jpeg", data: image.data } },
+      { type: "text", text: PROMPT + TIME_RULE + NAME_RULE + `\n\nتاريخ اليوم: ${new Date(Date.now() + 3 * 3600 * 1000).toISOString().split("T")[0]} (توقيت الكويت). احسبي كل التواريخ بناءً عليه.` },
+    ]);
+    if (!extracted) return Response.json({ error: "تعذّرت قراءة البوستر، حاولي مرة ثانية" }, { status: 500 });
     if (extracted.error) return Response.json({ success: true, data: extracted });
     if (!Array.isArray(extracted.lessons) || extracted.lessons.length === 0) {
       if (extracted.title || extracted.teacher) extracted = { lessons: [extracted] };
@@ -102,7 +77,8 @@ export async function POST(req) {
     const qr = await decodeQrUrl(Buffer.from(image.data, "base64"));
     if (qr && Array.isArray(extracted.lessons)) extracted.lessons.forEach((l) => applyQrToLesson(l, qr));
     const times = checkLessonTimes(extracted.lessons);
-    return Response.json({ success: true, data: extracted, times });
+    const names = namesToCheck(extracted.lessons);
+    return Response.json({ success: true, data: extracted, times, names });
   } catch (e) {
     return Response.json({ error: e.message || "error" }, { status: 500 });
   }
